@@ -49,8 +49,14 @@ carry `dev-loop`. Adding `dev-loop` to a `Todo` issue (`labeled` trigger) or mov
 issue to `Todo` (`status_changed` trigger) starts the implementer; removing `dev-loop` stops the
 loop from picking the item up on future events.
 
+Issues created before issue statuses were enabled keep `issue.status = null` (no status set).
+The gate treats a null status like any non-`Todo` status: `opened`/`reopened`/`labeled` events and
+`workflow_dispatch` are skipped, so adding `dev-loop` to such an issue alone never starts the loop.
+Setting any status on it fires `status_changed`, so setting `Todo` (with `dev-loop`) is the
+documented way to bring a pre-status issue into the loop.
+
 ```
-Backlog (ignored) ──[human sets Todo + dev-loop]──▶ Todo (implementer starts)
+Backlog / no status (ignored) ──[human sets Todo + dev-loop]──▶ Todo (implementer starts)
                                                      │
                                                      ▼ (implementer gate)
                                                 In progress ◀──────────────┐
