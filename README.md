@@ -317,7 +317,10 @@ The `misc` directory contains the pipeline that turns the designed cards into da
 
 #### Card Images
 
-- Card PNGs are renamed by `misc/cards/card_bulk_rename.sh` to `cards/<id>.png` (edition digit + card ID) and resized by `misc/cards/card_bulk_resize.sh` to 411×561 px (ImageMagick).
+- Card PNGs are rendered programmatically from `misc/cards/cards.csv` plus extracted card artwork (`<id>.png`, `681×437` px) and shared frame assets (hosted under `assets.outercolonies.de/card_assets/` and `assets.outercolonies.de/card_artworks/`, not checked into git) via `misc/cards/render_cards.mjs` (`template.html` + headless Chromium):
+  - `out/cards_full/<id>.png`: full `822×1122` px (`300 DPI`) print-resolution PNGs
+  - `out/cards/<id>.png`: `411×561` px thumbnails for the game client and website
+- `misc/cards/extract_assets.py` (GIMP python-fu) and `misc/cards/prepare_inline_icons.py` handle one-time extraction of shared template layers and artwork crops from source XCFs, and `misc/cards/compare_cards.py` verifies rendered PNGs against existing exports.
 - The client loads card images per match from `<assetBaseURL>/cards/<id>.png` (`client/src/app/scenes/resource-loader.ts`), including ID 0 for the colony.
 
 #### Client Runtime Assets
