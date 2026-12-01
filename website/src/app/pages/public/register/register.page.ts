@@ -9,13 +9,19 @@ import {
   FormsModule,
   ReactiveFormsModule
 } from '@angular/forms';
-import { ErrorStateMatcher, MatOption } from '@angular/material/core';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { Observable, Subject, catchError, finalize, map, of, switchMap, takeUntil, timer } from 'rxjs';
 import AuthApiService from 'src/app/api/auth-api.service';
 import OCErrorStateMatcher from '../../../components/error-state-matcher';
 import { passwordStrength } from '../../../components/password-strength.validator';
 import { emailFormat } from '../../../components/email-format.validator';
-import { MultipleCards, starterDecks } from '@shared/config/starter_decks';
+import { CardType } from '@shared/config/enums';
+import {
+  MultipleCards,
+  starterDecks,
+  starterDeckCardMeta,
+  starterDeckNames
+} from '@shared/config/starter_decks';
 import { CardImageService } from 'src/app/card-image.service';
 import { environment } from 'src/environments/environment';
 import { MatDialog } from '@angular/material/dialog';
@@ -23,12 +29,18 @@ import { DataPrivacyPage } from '../data-privacy/data-privacy.page';
 import { ContentBoxComponent } from '../../../components/content-box/content-box.component';
 import { MatFormField, MatLabel, MatError, MatHint } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatSelect } from '@angular/material/select';
+import { MatRadioGroup, MatRadioButton } from '@angular/material/radio';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardImage } from '@angular/material/card';
 import { MatBadge } from '@angular/material/badge';
 import { RouterLink } from '@angular/router';
+
+/** Selectable starter deck with a description derived from the shared starter-deck data. */
+interface StarterDeckOption {
+  value: number;
+  name: string;
+  description: string;
+}
 
 @Component({
   selector: 'oc-page-register',
@@ -43,13 +55,11 @@ import { RouterLink } from '@angular/router';
     MatInput,
     MatError,
     MatHint,
-    MatSelect,
-    MatOption,
+    MatRadioGroup,
+    MatRadioButton,
     MatCheckbox,
     MatButton,
-    MatCard,
     MatBadge,
-    MatCardImage,
     RouterLink
   ]
 })
@@ -107,6 +117,95 @@ export class RegisterPage implements OnDestroy {
   get starterDeckCards(): MultipleCards[] {
     return starterDecks[this.starterDeck?.value] ?? [];
   }
+  readonly starterDeckOptions: StarterDeckOption[] = starterDecks.map((deck, index) => ({
+    value: index,
+    name: starterDeckNames[index],
+    description: this.starterDeckDescription(deck)
+  }));
+  private static readonly cardTypeLabels: Record<CardType, string> = {
+    [CardType.Colony]: 'Kolonie',
+    [CardType.Equipment]: 'Ausrüstung',
+    [CardType.Hull]: 'Rumpf',
+    [CardType.Infrastructure]: 'Infrastruktur',
+    [CardType.Tactic]: 'Taktik',
+    [CardType.Orb]: 'Himmelskörper'
+  };
+  private static readonly deckDescriptionTypeOrder: CardType[] = [
+    CardType.Hull,
+    CardType.Equipment,
+    CardType.Infrastructure,
+    CardType.Tactic,
+    CardType.Orb,
+    CardType.Colony
+  ];
+
+  /**
+   * Composes a comparison description for one starter deck from the shared
+   * starter-deck data: total card count, per-type counts and its most frequent card.
+   * @param deck Card amounts and IDs of the deck
+   * @returns German composition description, e.g. "60 Karten – Rumpf: 16, …"
+   */
+  private starterDeckDescription(deck: MultipleCards[]): string {
+    const typeCounts = new Map<CardType, number>();
+    let totalCards = 0;
+    let highlight: { amount: number; name: string } | undefined;
+    for (const [amount, cardId] of deck) {
+      totalCards += amount;
+      const meta = starterDeckCardMeta[cardId];
+      if (meta) {
+        typeCounts.set(meta.type, (typeCounts.get(meta.type) ?? 0) + amount);
+      }
+      if (!highlight || amount > highlight.amount) {
+        highlight = { amount, name: meta?.name ?? `Karte ${cardId}` };
+      }
+    }
+    const breakdown = RegisterPage.deckDescriptionTypeOrder
+      .filter(type => typeCounts.has(type))
+      .map(type => `${RegisterPage.cardTypeLabels[type]}: ${typeCounts.get(type)}`);
+    return `${totalCards} Karten – ${breakdown.join(', ')} · u. a. ${highlight?.amount}× ${highlight?.name}`;
+  }
+
+  /**
+   * Accessible title of a starter-deck card preview, e.g. "Rumpf: Kanonenboot".
+   * Falls back to an ID-based label if no card metadata is available.
+   * @param cardId The card ID
+   */
+  cardPreviewTitle(cardId: number): string {
+    const meta = starterDeckCardMeta[cardId];
+    return meta ? `${RegisterPage.cardTypeLabels[meta.type]}: ${meta.name}` : `Karte ${cardId}`;
+  }
+
+  /**
+   * Accessible alternative text of a preview image, e.g. "Spielkarte Kanonenboot (Rumpf)".
+   * Falls back to an ID-based label if no card metadata is available.
+   * @param cardId The card ID
+   */
+  cardPreviewAlt(cardId: number): string {
+    const meta = starterDeckCardMeta[cardId];
+    return meta
+      ? `Spielkarte ${meta.name} (${RegisterPage.cardTypeLabels[meta.type]})`
+      : `Spielkarte ${cardId}`;
+  }
+
+  /**
+   * Accessible name of a preview button, e.g. "Rumpf: Kanonenboot vergrößert anzeigen".
+   * @param cardId The card ID
+   */
+  cardPreviewAriaLabel(cardId: number): string {
+    return `${this.cardPreviewTitle(cardId)} vergrößert anzeigen`;
+  }
+
+  /**
+   * Opens the full-size card image in the accessible image modal.
+   * @param cardId The card ID whose image is shown
+   */
+  openCardPreview(cardId: number): void {
+    this.cardImage.openImgInModal(cardId, {
+      title: this.cardPreviewTitle(cardId),
+      alt: this.cardPreviewAlt(cardId)
+    });
+  }
+
   /** Registers a valid account after availability checks, preventing duplicate requests. */
   submit() {
     this.registerForm.markAllAsTouched();
