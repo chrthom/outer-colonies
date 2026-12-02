@@ -2,21 +2,67 @@
   margin-top: 20px;
 }
 
+.starter-deck-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.starter-deck-label {
+  padding-left: 12px;
+  font-size: 12px;
+  color: var(--color-primary-light);
+}
+
+.starter-deck-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.starter-deck-option {
+  .starter-deck-option-name {
+    display: block;
+    font-size: 14px;
+  }
+
+  .starter-deck-option-description {
+    display: block;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+}
+
 #starter-deck-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
   margin: 20px auto;
 }
 
-#end-starter-deck-cards {
-  clear: both;
-}
-
-mat-card {
+.starter-deck-card {
+  position: relative;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--color-primary), transparent 55%);
   background: color-mix(in srgb, var(--color-dark), transparent 70%);
-  width: 140px;
-  float: left;
-  margin-left: 10px;
-  margin-top: 10px;
-  img {
-    cursor: pointer;
+  font: inherit;
+  cursor: pointer;
+
+  .starter-deck-card-image {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-accent-light);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent-light);
+    outline-offset: 2px;
   }
 }
