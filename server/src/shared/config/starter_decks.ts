@@ -1,3 +1,5 @@
+import { CardType } from './enums';
+
 export type MultipleCards = [amount: number, cardId: number];
 
 export const starterDecks: MultipleCards[][] = [
@@ -101,3 +103,100 @@ export const starterDecks: MultipleCards[][] = [
     [1, 443] // Computer-Virus
   ]
 ];
+
+/**
+ * German display name of each starter deck, indexed like {@link starterDecks}.
+ */
+export const starterDeckNames: string[] = [
+  'Terranische Siedler',
+  'Freihändler-Clans',
+  'Trans-Jupiter Expedition'
+];
+
+/**
+ * German display metadata of a starter-deck card.
+ */
+export interface StarterDeckCardMeta {
+  /** German card name as defined by the card implementation. */
+  name: string;
+  /** Card type used for accessible labeling and per-type deck statistics. */
+  type: CardType;
+}
+
+/**
+ * German display metadata of every starter-deck card, keyed by card ID.
+ * Kept in sync with the card definitions in `server/src/components/cards/collection/`
+ * by the starter-deck assertions in `card_collection.test.ts`.
+ */
+export const starterDeckCardMeta: Record<number, StarterDeckCardMeta> = {
+  116: { name: 'Kreuzer (Kern)', type: CardType.Hull },
+  125: { name: 'Kinetikwaffenbatterie', type: CardType.Equipment },
+  130: { name: 'Flakartillerie', type: CardType.Equipment },
+  133: { name: 'Kreuzer (Bug)', type: CardType.Hull },
+  134: { name: 'Kreuzer (Heck)', type: CardType.Hull },
+  138: { name: 'Handelsunternehmen', type: CardType.Infrastructure },
+  141: { name: 'Externe Arbeitskräfte', type: CardType.Tactic },
+  144: { name: 'Kalte Fusion', type: CardType.Tactic },
+  145: { name: 'Fusionsreaktor', type: CardType.Infrastructure },
+  147: { name: 'Kommandozentrale', type: CardType.Infrastructure },
+  154: { name: 'Industriekomplex', type: CardType.Infrastructure },
+  157: { name: 'Plasmawerfer', type: CardType.Equipment },
+  160: { name: 'Leichter Frachter', type: CardType.Hull },
+  162: { name: 'Schildüberladung', type: CardType.Tactic },
+  163: { name: 'Verbundpanzerung', type: CardType.Equipment },
+  165: { name: 'Konvoi', type: CardType.Tactic },
+  167: { name: 'Nukleare Torpedos', type: CardType.Equipment },
+  168: { name: 'Automatikkanone', type: CardType.Equipment },
+  169: { name: 'Verteidigungsnetz', type: CardType.Infrastructure },
+  170: { name: 'Strahlenschilde', type: CardType.Equipment },
+  172: { name: 'Ressourcensilo', type: CardType.Infrastructure },
+  173: { name: 'Ausweichmanöver', type: CardType.Tactic },
+  174: { name: 'Feldreparaturen', type: CardType.Tactic },
+  176: { name: 'Gegenspionage', type: CardType.Tactic },
+  179: { name: 'Pulskanone', type: CardType.Equipment },
+  182: { name: 'Dual-Lasergeschütz', type: CardType.Equipment },
+  184: { name: 'Rumpferweiterung', type: CardType.Equipment },
+  185: { name: 'Kraftwerk', type: CardType.Infrastructure },
+  187: { name: 'Atomreaktor', type: CardType.Infrastructure },
+  188: { name: 'Solarpanele', type: CardType.Infrastructure },
+  221: { name: 'Schwerer Frachter (Bug)', type: CardType.Hull },
+  224: { name: 'Mini-Railgun', type: CardType.Equipment },
+  231: { name: 'Unruhen schüren', type: CardType.Tactic },
+  232: { name: 'Warenlieferung', type: CardType.Tactic },
+  234: { name: 'Punktabwehrlaser', type: CardType.Equipment },
+  235: { name: 'Blindgänger', type: CardType.Tactic },
+  236: { name: 'Handelsembargo', type: CardType.Tactic },
+  237: { name: 'Bergbaulaser', type: CardType.Equipment },
+  238: { name: 'Schmugglernest', type: CardType.Infrastructure },
+  240: { name: 'Ceramo-Stahl', type: CardType.Equipment },
+  244: { name: 'Atomreaktor', type: CardType.Infrastructure },
+  245: { name: 'Solarpanele', type: CardType.Infrastructure },
+  321: { name: 'Recycling', type: CardType.Tactic },
+  327: { name: 'Schwerer Frachter (Heck)', type: CardType.Hull },
+  331: { name: 'Schadenskontrolle', type: CardType.Tactic },
+  337: { name: 'Militärpioniere', type: CardType.Tactic },
+  338: { name: 'Nachschub', type: CardType.Tactic },
+  339: { name: 'Gatling', type: CardType.Equipment },
+  340: { name: 'Abfangraketenwerfer', type: CardType.Equipment },
+  342: { name: 'Torpedoboot', type: CardType.Hull },
+  344: { name: 'Marsianisches Konsulat', type: CardType.Infrastructure },
+  345: { name: 'Autonomer Stützpunkt', type: CardType.Infrastructure },
+  346: { name: 'Space Marines', type: CardType.Tactic },
+  348: { name: 'Kanonenboot', type: CardType.Hull },
+  350: { name: 'Kraftwerk', type: CardType.Infrastructure },
+  351: { name: 'Korvette', type: CardType.Hull },
+  352: { name: 'Atomreaktor', type: CardType.Infrastructure },
+  353: { name: 'Solarpanele', type: CardType.Infrastructure },
+  412: { name: 'Titanplattenpanzer', type: CardType.Equipment },
+  429: { name: 'Futuristische Industrie', type: CardType.Tactic },
+  434: { name: 'Flechette-Werfer', type: CardType.Equipment },
+  435: { name: 'Schildkuppel', type: CardType.Infrastructure },
+  440: { name: 'Impulskanone', type: CardType.Equipment },
+  443: { name: 'Computer-Virus', type: CardType.Tactic },
+  444: { name: 'Zerstörer (Bug)', type: CardType.Hull },
+  445: { name: 'Zerstörer (Heck)', type: CardType.Hull },
+  446: { name: 'Orbitaler Außenposten', type: CardType.Hull },
+  447: { name: 'Schildgondel', type: CardType.Equipment },
+  448: { name: 'Gewerbegebiet', type: CardType.Infrastructure },
+  522: { name: 'Railgun', type: CardType.Equipment }
+};

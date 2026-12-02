@@ -9,6 +9,7 @@ interface MatchmakingServiceStub {
   onlineCount$: BehaviorSubject<number | undefined>;
   matchStart$: Subject<ClientGameParams>;
   start: jasmine.Spy;
+  startBotGame: jasmine.Spy;
   stop: jasmine.Spy;
 }
 
@@ -34,6 +35,7 @@ describe('Matchmaking scene - service view adapter', () => {
       onlineCount$: new BehaviorSubject<number | undefined>(undefined),
       matchStart$: new Subject<ClientGameParams>(),
       start: jasmine.createSpy('matchmaking.start'),
+      startBotGame: jasmine.createSpy('matchmaking.startBotGame'),
       stop: jasmine.createSpy('matchmaking.stop')
     };
     const handle = matchmakingScene as unknown as MatchmakingOverrides;
@@ -90,5 +92,11 @@ describe('Matchmaking scene - service view adapter', () => {
     handle.status.setText.calls.reset();
     serviceStub.statusText$.next('Should not propagate');
     expect(handle.status.setText).not.toHaveBeenCalled();
+  });
+
+  it('delegates bot game start to the MatchmakingService', () => {
+    matchmakingScene.startBotGame();
+
+    expect(serviceStub.startBotGame).toHaveBeenCalledTimes(1);
   });
 });

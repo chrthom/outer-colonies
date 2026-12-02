@@ -169,6 +169,10 @@ Outer Colonies is a web-based multiplayer card game consisting of four subprojec
     - `api_response.ts`: Status response helper with leveled failure logging
   - `components/game.ts`: Game logic and WebSocket handlers
   - `components/matchmaking.ts`: Matchmaking logic
+  - `components/bot/`: Singleplayer bot (plays against a human in a regular match)
+    - `bot.ts`: Bot actor reacting to emitted client states with paced actions through the game handlers
+    - `strategy.ts`: Rule-based decision heuristics (card play, battles, target selection)
+    - `decks.ts`: Bot deck definitions (independent copy of the starter decks)
   - `components/online_users.ts`: Tracking of unique logged-in users (a user with several sockets counts once) and push of the online count
   - `components/game_state/`: In-memory game state
     - `match.ts`: Central match state (players, turn phases, battle, control, interventions)
@@ -258,7 +262,8 @@ The server provides the following WebSocket events for the game client:
 
 - **Matchmaking**:
   - `MsgTypeInbound.Login`: Login to matchmaking
-  - `MsgTypeOutbound.Matchmaking`: Matchmaking status updates (`MatchmakingStatus.Search` while waiting, `MatchmakingStatus.Start` with the game params when a match begins)
+  - `MsgTypeInbound.StartBotGame`: Start a singleplayer game against the bot
+  - `MsgTypeOutbound.Matchmaking`: Matchmaking status updates (`MatchmakingStatus.Search` while waiting, `MatchmakingStatus.BotRejected` when a bot game request is rejected, `MatchmakingStatus.Start` with the game params when a match begins)
   - `MsgTypeOutbound.OnlineCount`: Number of unique logged-in users, pushed to all clients on every login and disconnect which changes it (and to a newly logged-in socket)
 
 - **Game**:
@@ -512,7 +517,7 @@ The repository working rules — repository language, branches and merges, issue
 
 The repository contains an event-driven agent workflow on GitHub Actions for unattended issue implementation, PR review and review fixes. The three roles — **implementer**, **reviewer** and **fixer** — run a headless coding agent (Mistral GLM via Mistral Vibe CLI in programmatic mode) on the workflow runner:
 
-- **Trigger**: `dev-loop` label on an issue (implementer opens a ready PR), review comments on agent PRs (reviewer), or failing checks (fixer)
+- **Trigger**: `dev-loop` label on an issue in **`Todo`** status (implementer moves it to **`In progress`** and opens a ready PR), review comments on agent PRs (reviewer moves linked open issues to **`In review`** on a `CLEAN` verdict, or keeps them **`In progress`** otherwise), or failing checks (fixer)
 - **Escalation**: the loop stops and labels the issue/PR `needs-human` when an agent cannot proceed (budgets for time, steps and tokens are capped)
 - **Automation**: GitHub is the source of truth — the chain is driven by the GitHub events each role fires, with a manual `workflow_dispatch` backstop for retries
 

@@ -94,6 +94,9 @@ export class MatchmakingService implements OnDestroy {
           case MatchmakingStatus.Search:
             this.statusTextSubject.next('Suche Mitspieler...');
             break;
+          case MatchmakingStatus.BotRejected:
+            this.statusTextSubject.next('Bot-Spiel konnte nicht gestartet werden. Suche Mitspieler...');
+            break;
           case MatchmakingStatus.Start:
             this.matchStartSubject.next(payload as ClientGameParams);
             break;
@@ -106,6 +109,16 @@ export class MatchmakingService implements OnDestroy {
       })
     );
     this.subscriptions = sub;
+  }
+
+  /**
+   * Cancels the opponent search and starts a singleplayer game against the
+   * bot. The server emits the regular matchmaking start message, so the
+   * match start flow works exactly like in a human match.
+   */
+  startBotGame(): void {
+    this.statusTextSubject.next('Starte Bot-Spiel...');
+    this.socketService.emitStartBotGame();
   }
 
   /**

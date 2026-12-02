@@ -56,17 +56,24 @@
         <mat-error> Diese E-Mail Adresse wird bereits von einem anderen Nutzer verwendet </mat-error>
         }
       </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Start-Deck</mat-label>
-        <mat-select formControlName="starterDeck">
-          <mat-option [value]="0">Terranische Siedler</mat-option>
-          <mat-option [value]="1">Freih&auml;ndler-Clans</mat-option>
-          <mat-option [value]="2">Trans-Jupiter Expedition</mat-option>
-        </mat-select>
-        @if (starterDeck?.hasError('required')) {
+      <div class="starter-deck-field">
+        <span id="starter-deck-label" class="starter-deck-label">Start-Deck</span>
+        <mat-radio-group
+          formControlName="starterDeck"
+          class="starter-deck-options"
+          aria-labelledby="starter-deck-label"
+        >
+          @for (option of starterDeckOptions; track option.value) {
+          <mat-radio-button [value]="option.value" class="starter-deck-option">
+            <span class="starter-deck-option-name">{{ option.name }}</span>
+            <span class="starter-deck-option-description">{{ option.description }}</span>
+          </mat-radio-button>
+          }
+        </mat-radio-group>
+        @if (starterDeck?.touched && starterDeck?.hasError('required')) {
         <mat-error> Bitte w&auml;hle ein Start-Deck </mat-error>
         }
-      </mat-form-field>
+      </div>
       <button
         mat-button
         type="button"
@@ -96,24 +103,30 @@
       </div>
       @if (starterDeck?.value !== '') {
       <div id="starter-deck-cards">
-        @for (card of starterDeckCards; track card) {
-        <mat-card
+        @for (card of starterDeckCards; track card[1]) {
+        <button
+          type="button"
+          class="starter-deck-card"
           [matBadge]="card[0] + 'x'"
           matBadgePosition="before"
           [matBadgeHidden]="card[0] === 1"
           matBadgeColor="primary"
+          [attr.aria-label]="cardPreviewAriaLabel(card[1])"
+          (click)="openCardPreview(card[1])"
         >
           <img
-            mat-card-image
-            tabindex="null"
+            class="starter-deck-card-image"
             [src]="cardImage.cardIdToUrl(card[1])"
-            (click)="cardImage.openImgInModal(card[1])"
+            [alt]="cardPreviewAlt(card[1])"
+            width="411"
+            height="561"
+            loading="lazy"
+            decoding="async"
           />
-        </mat-card>
+        </button>
         }
       </div>
       }
-      <div id="end-starter-deck-cards"></div>
     </form>
     } @if (registrationSuccessful) {
     <h3>Registrierung erfolgreich</h3>

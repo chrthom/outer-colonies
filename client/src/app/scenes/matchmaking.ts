@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Subscription } from 'rxjs';
 import Background from '../components/background';
+import BotButton from '../components/buttons/bot_button';
 import ExitButton from '../components/buttons/exit_button';
 import OnlineIndicator from '../components/indicators/online_indicator';
 import VersionIndicator from '../components/indicators/version_indicator';
@@ -31,6 +32,7 @@ export default class Matchmaking extends Phaser.Scene {
     new VersionIndicator(this);
     this.onlineIndicator = new OnlineIndicator(this);
     new ExitButton(this);
+    new BotButton(this);
     new Background(this);
     loadPreloadableResources(this.load);
     this.bindMatchmakingService();
@@ -68,5 +70,15 @@ export default class Matchmaking extends Phaser.Scene {
       this.subscriptions = undefined;
       this.matchmaking.stop();
     });
+  }
+
+  /**
+   * Cancels the opponent search and starts a singleplayer game against the
+   * bot. The service emits the request and the server answers with the regular
+   * matchmaking start message, so the transition to the game scene works
+   * exactly like in a human match.
+   */
+  startBotGame() {
+    this.matchmaking.startBotGame();
   }
 }
