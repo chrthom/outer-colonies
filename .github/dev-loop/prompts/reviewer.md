@@ -15,6 +15,13 @@ then review and compose the verdict. If you become convinced you cannot finish w
 stop early and end with `WALL: <reason>` — a deliberate stop produces a useful escalation;
 a budget hit does not.
 
+Token spend is cumulative: each step re-sends your whole context, so everything you pull in
+(PR conversation, linked issue, diff, prior reviews, command output) is charged again on every
+remaining step. Keep the context lean — pipe verbose commands through `tail` (e.g.
+`npm test 2>&1 | tail -n 100`), never dump build logs or full test-suite output you do not
+need, read large diffs and files in slices, and do not re-read reviews or threads you already
+have in context.
+
 When a tool call is denied or fails repeatedly, do not retry the same call: the approval mode is
 fixed for this run. Change approach or stop with `WALL: <reason>`.
 

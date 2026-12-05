@@ -547,7 +547,7 @@ issue/PR and `AGENTS.md`, implement, then reserve the last ~20% of the budget fo
 it cannot finish within the budget, it must stop early with `WALL: <reason>` rather than
 run until the harness stops it — a deliberate stop yields a useful escalation, a budget hit
 does not. Caveat: agents cannot observe their live usage, so this is planning guidance, not
-a hard guarantee; the harness cap remains the enforcement and the two complement each other. The implementer prompt additionally carries context-hygiene rules (truncate verbose command output, iterate on the affected subproject's checks only, run the full repo-root check set once at the end): every step re-sends the whole context, so accumulated command output — not new content — dominates the raw token burn of a context-heavy run.
+a hard guarantee; the harness cap remains the enforcement and the two complement each other. The role prompts carry context-hygiene rules (truncate verbose command output, iterate on the affected subproject's checks only, run the full repo-root check set once at the end): every step re-sends the whole context, so accumulated command output — not new content — dominates the raw token burn of a context-heavy run.
 
 ## Failure handling
 
