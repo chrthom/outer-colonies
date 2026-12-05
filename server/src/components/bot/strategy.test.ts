@@ -324,13 +324,69 @@ describe('Bot strategy', () => {
     });
 
     test('declares a raid when the opponent has no orbital ships', () => {
-      const ownShip = makeShip('s1', 160, true, Zone.Orbital, 0, 5);
+      const ownShip = makeShip('s1', 160, true, Zone.Orbital, 0, 5, [179]);
       const state = makeState({ cardStacks: [ownShip] });
 
       const plannedBattle = planBattle(state);
 
       expect(plannedBattle.type).toBe(BattleType.Raid);
       expect(plannedBattle.shipIds).toEqual(['s1']);
+    });
+
+    test('excludes unarmed ships from a declared raid', () => {
+      // Armed ship (11) alone clearly exceeds the unarmed orbital enemy (0 orbital defense)
+      const armedShip = makeShip('armed', 436, true, Zone.Orbital, 0, 7, [125]); // 11
+      const unarmedShip = makeShip('unarmed', 160, true, Zone.Orbital, 0, 5); // 5
+      const state = makeState({ cardStacks: [armedShip, unarmedShip] });
+
+      const plannedBattle = planBattle(state);
+
+      expect(plannedBattle.type).toBe(BattleType.Raid);
+      expect(plannedBattle.shipIds).toEqual(['armed']);
+    });
+
+    test('does not declare a raid that the armed ships alone cannot justify', () => {
+      // Armed Frachter (5 + 2 = 7) plus two unarmed Panzerschiffe (7 each) inflate the total
+      // fleet to 21 >= 16.5, but the armed ship alone (7) cannot justify a raid against the
+      // orbital defense (11). The total still allows a mission with the fastest ship.
+      const armedShip = makeShip('armed', 160, true, Zone.Orbital, 0, 5, [179]); // 7
+      const unarmedShips = [
+        makeShip('u1', 436, true, Zone.Orbital, 0, 7), // 7
+        makeShip('u2', 436, true, Zone.Orbital, 0, 7) // 7
+      ];
+      const enemyShip = makeShip('e1', 436, false, Zone.Orbital, 0, 7, [125]); // 11
+      const state = makeState({ cardStacks: [armedShip, ...unarmedShips, enemyShip] });
+
+      const plannedBattle = planBattle(state);
+
+      expect(plannedBattle.type).toBe(BattleType.Mission);
+      expect(plannedBattle.shipIds).toEqual(['armed']);
+    });
+
+    test('does not declare a raid without any armed ships', () => {
+      const unarmedShip = makeShip('s1', 160, true, Zone.Orbital, 0, 5);
+      const state = makeState({ cardStacks: [unarmedShip] });
+
+      const plannedBattle = planBattle(state);
+
+      expect(plannedBattle.type).not.toBe(BattleType.Raid);
+    });
+
+    test('still sends unarmed ships on a mission', () => {
+      // Own: 2x Leichter Frachter (hp 5, speed 4), one with Pulskanone (dmg 2) = 12
+      // Enemy orbital: Panzerschiff/Kinetikwaffenbatterie (11, speed 2): 12 < 11 * 1.5 -> no raid;
+      // too slow to intercept speed 4 and total 11 <= 12 -> mission with both fastest ships
+      const ownShips = [
+        makeShip('armed', 160, true, Zone.Orbital, 0, 5, [179]), // 7
+        makeShip('unarmed', 160, true, Zone.Orbital, 0, 5) // 5
+      ];
+      const enemyShip = makeShip('e1', 436, false, Zone.Orbital, 0, 7, [125]);
+      const state = makeState({ cardStacks: [...ownShips, enemyShip] });
+
+      const plannedBattle = planBattle(state);
+
+      expect(plannedBattle.type).toBe(BattleType.Mission);
+      expect(plannedBattle.shipIds).toEqual(['armed', 'unarmed']);
     });
 
     test('declares a raid when the fleet clearly overwhelms the orbital defense', () => {

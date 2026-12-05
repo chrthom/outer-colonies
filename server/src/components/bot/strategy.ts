@@ -49,6 +49,10 @@ function isStackOfType(stack: ClientCardStack, type: CardType): boolean {
   return stack.cards.some(c => CardCollection.cards[c.id]?.type == type);
 }
 
+function isStackArmed(stack: ClientCardStack): boolean {
+  return stack.cards.some(c => CardCollection.cards[c.id]?.canAttack);
+}
+
 /**
  * Rough strength metric of a fleet: remaining hit points of every ship plus
  * the damage of all equipped weapons.
@@ -146,7 +150,7 @@ export function selectRetractableCard(state: ClientState): BotRetractTarget | un
 
 /**
  * Decides the battle the bot declares this turn from its client state: a raid
- * with all mission-ready ships when the bot's fleet clearly exceeds the
+ * with all armed mission-ready ships when the armed fleet clearly exceeds the
  * opponent's orbital defense, otherwise a mission with the fastest
  * mission-ready ships when the fleet is at least as strong as the opponent's
  * total fleet and those fastest ships are at least as strong as the opponent
@@ -158,8 +162,10 @@ export function planBattle(state: ClientState): ClientPlannedBattle {
   const opponentShips = state.cardStacks.filter(cs => !cs.ownedByPlayer && isStackOfType(cs, CardType.Hull));
   const ownStrength = fleetStrength(missionReadyShips);
   const opponentOrbitalStrength = fleetStrength(opponentShips.filter(cs => cs.zone == Zone.Orbital));
-  if (ownStrength >= opponentOrbitalStrength * raidStrengthFactor) {
-    return { type: BattleType.Raid, shipIds: missionReadyShips.map(cs => cs.uuid) };
+  const armedShips = missionReadyShips.filter(isStackArmed);
+  const armedStrength = fleetStrength(armedShips);
+  if (armedShips.length > 0 && armedStrength >= opponentOrbitalStrength * raidStrengthFactor) {
+    return { type: BattleType.Raid, shipIds: armedShips.map(cs => cs.uuid) };
   }
   if (ownStrength >= fleetStrength(opponentShips)) {
     const maxSpeed = Math.max(...missionReadyShips.map(stackSpeed));
