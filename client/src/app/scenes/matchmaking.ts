@@ -60,6 +60,8 @@ export default class Matchmaking extends Phaser.Scene {
       new Background(this);
       await this.assetPreloader.preloadCommon();
     } catch (err) {
+      // Production silence is acceptable here: the degradation is a missing cosmetic
+      // background, which is visibly non-fatal and must not spam the browser console.
       if (environment.stage !== 'production') {
         console.error(`Failed to initialize matchmaking background: ${err}`);
       }

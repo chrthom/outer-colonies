@@ -145,6 +145,8 @@ describe('AssetPreloaderService', () => {
     });
 
     it('reuses cached images across repeated preloads for the same URL', async () => {
+      // Pin the stars background variant so both preload calls pick the same required URLs
+      spyOn(Math, 'random').and.returnValue(0.5);
       environment.urls.assets = 'https://assets.outercolonies.de';
       service = setupService(async url => {
         loadedUrls.push(url);

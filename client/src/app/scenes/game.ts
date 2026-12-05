@@ -9,7 +9,6 @@ import {
   ClientPlayer,
   ClientState
 } from '@shared/interfaces/client_state';
-import { environment } from '../../environments/environment';
 import Background from '../components/background';
 import CardImage from '../components/card/card_image';
 import CardStack from '../components/card/card_stack';
@@ -152,9 +151,9 @@ export default class Game extends Phaser.Scene {
       this.bindServices();
       this.session.startSession();
     } catch (err) {
-      if (environment.stage !== 'production') {
-        console.error(`Failed to initialize game board: ${err}`);
-      }
+      // A failed board setup leaves a black stage with no in-game fallback, so this is a fatal
+      // boot error that may use console.error even in production (see AGENTS.md).
+      console.error(`Failed to initialize game board: ${err}`);
     }
   }
 

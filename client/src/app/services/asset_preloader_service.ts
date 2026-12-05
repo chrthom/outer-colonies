@@ -68,7 +68,6 @@ export class AssetPreloaderService {
   readonly isComplete$: Observable<boolean> = this.isCompleteSubject.asObservable();
 
   private readonly loadImage = inject(IMAGE_LOADER);
-  private readonly backgroundVariant = Math.floor(Math.random() * 7);
   private readonly inFlight = new Map<string, Promise<HTMLImageElement | undefined>>();
   private readonly loadedImages = new Map<string, { url: string; image: HTMLImageElement }>();
   private matchLoadToken = 0;
@@ -120,8 +119,10 @@ export class AssetPreloaderService {
 
   /** Lists the required assets needed to display the initial matchmaking background. */
   getRequiredEntries(): AssetEntry[] {
+    // Picked per call so every matchmaking scene start gets a fresh random stars background.
+    const backgroundVariant = Math.floor(Math.random() * 7);
     return [
-      { key: 'background', path: `background/stars${this.backgroundVariant}.jpg` },
+      { key: 'background', path: `background/stars${backgroundVariant}.jpg` },
       { key: 'icon_exit', path: 'icons/exit.png' },
       { key: 'background_sun', path: 'background/sun.png' }
     ];
