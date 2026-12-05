@@ -1,0 +1,12 @@
+{
+  "name": "outer-colonies-cards",
+  "description": "Programmatic card PNG generator from cards.csv and card artwork",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render_cards.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

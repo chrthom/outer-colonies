@@ -7,6 +7,10 @@ __pycache__
 # dev-loop harness artifacts (see misc/dev-loop.md)
 out/
 
+# card generator binary assets (hosted on assets.outercolonies.de)
+misc/cards/assets/
+misc/cards/artwork/
+
 **/.impeccable/config.local.json
 **/.impeccable/hook.cache.json
 **/.impeccable/hook.pending.json
