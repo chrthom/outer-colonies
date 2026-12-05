@@ -119,6 +119,13 @@ export class SocketService implements OnDestroy {
   }
 
   /**
+   * Requests a singleplayer match against the AI-controlled bot.
+   */
+  emitStartBotGame(): void {
+    this.getSocket().emit(MsgTypeInbound.StartBotGame);
+  }
+
+  /**
    * Signals phase readiness (init, build battle/intercept selection, combat, or intervention skip).
    */
   emitReady(turnPhase: TurnPhase, payload?: ClientPlannedBattle | string[]): void {

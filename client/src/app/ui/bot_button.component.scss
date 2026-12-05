@@ -1,0 +1,20 @@
+:host {
+  position: absolute;
+  right: 6.25%;
+  bottom: 8.33%;
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.bot-button {
+  font-family: var(--oc-font-caption);
+  font-size: var(--oc-font-size-normal);
+  color: var(--oc-color-neutral);
+  min-height: 36px;
+  transition: color 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--oc-color-warn);
+  }
+}

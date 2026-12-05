@@ -125,13 +125,13 @@ Outer Colonies is a web-based multiplayer card game consisting of four subprojec
   - `socket_service.ts`: App-level Angular service owning the single Socket.IO connection, listener cleanup, reconnection disabling during matches, typed inbound RxJS streams, and typed outbound `emit*` methods
   - `services/`: Renderer-agnostic Angular services holding client game logic, asset preloading, and state
     - `asset_preloader_service.ts`: Browser-native image preloader preserving `assetBaseURL()` and serving both Angular DOM overlays and Phaser board textures
-    - `matchmaking_service.ts`: Session token parsing, matchmaking status text, online count, and match start notifications
+    - `matchmaking_service.ts`: Session token parsing, matchmaking status text, online count, bot game start, and match start notifications
     - `game_session_service.ts`: Active match `ClientState`, countdown, disconnect handling, buffered card movement events, and cancel-and-replace state update sequencing
     - `game_interaction_service.ts`: Card selection, battle planning, interception selection, option picker state, zoom preview state, prompt visibility, auto-ready scheduling, intent dispatch, and derived UI view-models
     - `navigation_service.ts`: Wrapper for external website navigation
     - `scheduler_service.ts`: Injectable browser-timer scheduler used by `StateUpdateSequencer` and `GameInteractionService`
     - `service_registry.ts`: Registry keys bridging root Angular services into Phaser scenes
-  - `ui/`: Angular HTML/CSS components for matchmaking (`matchmaking_overlay`, `loading_status`, `online_indicator`, `version_indicator`), in-game HUD (`game_hud`, `preloader`, `action_pool`, `countdown_indicator`, `combat_range_indicator`, `battle_action_buttons`, `continue_button`, `exit_button`, `prompt`), and overlays/modals (`zoom_card`, `option_picker`, `game_over_indicator`, `connection_lost`)
+  - `ui/`: Angular HTML/CSS components for matchmaking (`matchmaking_overlay`, `loading_status`, `online_indicator`, `version_indicator`, `bot_button`), in-game HUD (`game_hud`, `preloader`, `action_pool`, `countdown_indicator`, `combat_range_indicator`, `battle_action_buttons`, `continue_button`, `exit_button`, `prompt`), and overlays/modals (`zoom_card`, `option_picker`, `game_over_indicator`, `connection_lost`)
   - `scenes/`: Thin Phaser board adapters (`game.ts`, `matchmaking.ts`) rendering the space background, zone markers, interactive card board, and battle FX
   - `components/`: Phaser board components (`background.ts`, `perspective.ts`, `buttons/retract_card_button.ts`, `card/`, `indicators/attack_damage_indicator.ts`, `indicators/value_indicator.ts`)
   - `config/`: Game configuration (`animation.ts`, `background.ts`, `design.ts`, `layout_game.ts`, `layout.ts`, `perspective.ts`; design tokens mirrored in `styles/_design_tokens.scss`)
@@ -153,6 +153,10 @@ Outer Colonies is a web-based multiplayer card game consisting of four subprojec
     - `api_response.ts`: Status response helper with leveled failure logging
   - `components/game.ts`: Game logic and WebSocket handlers
   - `components/matchmaking.ts`: Matchmaking logic
+  - `components/bot/`: Singleplayer bot (plays against a human in a regular match)
+    - `bot.ts`: Bot actor reacting to emitted client states with paced actions through the game handlers
+    - `strategy.ts`: Rule-based decision heuristics (card play, battles, target selection)
+    - `decks.ts`: Bot deck definitions (independent copy of the starter decks)
   - `components/online_users.ts`: Tracking of unique logged-in users (a user with several sockets counts once) and push of the online count
   - `components/game_state/`: In-memory game state
     - `match.ts`: Central match state (players, turn phases, battle, control, interventions)
@@ -242,7 +246,8 @@ The server provides the following WebSocket events for the game client:
 
 - **Matchmaking**:
   - `MsgTypeInbound.Login`: Login to matchmaking
-  - `MsgTypeOutbound.Matchmaking`: Matchmaking status updates (`MatchmakingStatus.Search` while waiting, `MatchmakingStatus.Start` with the game params when a match begins)
+  - `MsgTypeInbound.StartBotGame`: Start a singleplayer game against the bot
+  - `MsgTypeOutbound.Matchmaking`: Matchmaking status updates (`MatchmakingStatus.Search` while waiting, `MatchmakingStatus.BotRejected` when a bot game request is rejected, `MatchmakingStatus.Start` with the game params when a match begins)
   - `MsgTypeOutbound.OnlineCount`: Number of unique logged-in users, pushed to all clients on every login and disconnect which changes it (and to a newly logged-in socket)
 
 - **Game**:

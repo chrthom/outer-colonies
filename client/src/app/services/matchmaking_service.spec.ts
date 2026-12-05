@@ -18,6 +18,7 @@ class MockSocketService {
   connect = jasmine.createSpy('connect');
   disconnect = jasmine.createSpy('disconnect');
   emitLogin = jasmine.createSpy('emitLogin');
+  emitStartBotGame = jasmine.createSpy('emitStartBotGame');
 }
 
 describe('MatchmakingService', () => {
@@ -104,6 +105,23 @@ describe('MatchmakingService', () => {
       socketService.onlineCount$.next(14);
 
       expect(service.onlineCount).toBe(14);
+    });
+
+    it('shows a fallback search status when a bot game request is rejected', () => {
+      service.start('?token=tok-1');
+
+      socketService.matchmaking$.next({ status: MatchmakingStatus.BotRejected, payload: 0 });
+
+      expect(service.statusText).toBe('Bot-Spiel konnte nicht gestartet werden. Suche Mitspieler...');
+    });
+
+    it('emits StartBotGame and updates status when a bot game is requested', () => {
+      service.start('?token=tok-1');
+
+      service.startBotGame();
+
+      expect(service.statusText).toBe('Starte Bot-Spiel...');
+      expect(socketService.emitStartBotGame).toHaveBeenCalledTimes(1);
     });
   });
 
