@@ -18,7 +18,9 @@ escalation; a budget hit does not.
 
 Token spend is cumulative: each step re-sends your whole context, so everything you pull in
 (issue comments, source files, command output) is charged again on every remaining step. Keep
-the context lean — pipe verbose commands through `tail` (e.g. `npm test 2>&1 | tail -n 100`),
+the context lean — pipe verbose commands through `tail`, with `set -o pipefail` first so a
+failing check's exit code survives the pipe (e.g. `set -o pipefail; npm test 2>&1 | tail -n 100`;
+a plain pipeline returns tail's status and makes failures look like passes),
 never dump build logs or full test-suite output you do not need, and read large files in slices.
 While iterating, run only the affected subproject's own checks (step 4); the full repo-root
 check set runs once at the end.
@@ -39,8 +41,9 @@ fixed for this run. Change approach or stop with `WALL: <reason>`.
 4. Install only what you need: `npm ci` inside the affected `server/`, `client/` or `website/`
    directories (each has its own `package-lock.json`; the repo root has no dependencies). While
    iterating, verify in the affected subproject only (`npm test` and `npm run lint` inside it,
-   output truncated via `2>&1 | tail -n 100` — builds and test suites emit tens of thousands of
-   lines that otherwise flood your context). When your change is complete, run the full set once
+   output truncated via `set -o pipefail; <command> 2>&1 | tail -n 100` — builds and test suites
+   emit tens of thousands of lines that otherwise flood your context; the pipefail keeps the
+   check's exit code intact). When your change is complete, run the full set once
    from the repo root: `npm run lint`, `npm test` and `npm run format` (these loop over all three
    subprojects). All must pass. Fix what you broke.
 5. Commit with a clear message, `git push -u origin HEAD`, then open the PR:

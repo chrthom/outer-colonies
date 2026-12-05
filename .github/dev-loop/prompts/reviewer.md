@@ -17,8 +17,10 @@ a budget hit does not.
 
 Token spend is cumulative: each step re-sends your whole context, so everything you pull in
 (PR conversation, linked issue, diff, prior reviews, command output) is charged again on every
-remaining step. Keep the context lean — pipe verbose commands through `tail` (e.g.
-`npm test 2>&1 | tail -n 100`), never dump build logs or full test-suite output you do not
+remaining step. Keep the context lean — pipe verbose commands through `tail`, with
+`set -o pipefail` first so a failing check's exit code survives the pipe (e.g.
+`set -o pipefail; npm test 2>&1 | tail -n 100`; a plain pipeline returns tail's status and makes
+failures look like passes), never dump build logs or full test-suite output you do not
 need, read large diffs and files in slices, and do not re-read reviews or threads you already
 have in context.
 
