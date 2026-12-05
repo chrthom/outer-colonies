@@ -345,6 +345,24 @@ describe('Bot strategy', () => {
       expect(plannedBattle.shipIds).toEqual(['armed']);
     });
 
+    test('does not declare a raid that the armed ships alone cannot justify', () => {
+      // Armed Frachter (5 + 2 = 7) plus two unarmed Panzerschiffe (7 each) inflate the total
+      // fleet to 21 >= 16.5, but the armed ship alone (7) cannot justify a raid against the
+      // orbital defense (11). The total still allows a mission with the fastest ship.
+      const armedShip = makeShip('armed', 160, true, Zone.Orbital, 0, 5, [179]); // 7
+      const unarmedShips = [
+        makeShip('u1', 436, true, Zone.Orbital, 0, 7), // 7
+        makeShip('u2', 436, true, Zone.Orbital, 0, 7) // 7
+      ];
+      const enemyShip = makeShip('e1', 436, false, Zone.Orbital, 0, 7, [125]); // 11
+      const state = makeState({ cardStacks: [armedShip, ...unarmedShips, enemyShip] });
+
+      const plannedBattle = planBattle(state);
+
+      expect(plannedBattle.type).toBe(BattleType.Mission);
+      expect(plannedBattle.shipIds).toEqual(['armed']);
+    });
+
     test('does not declare a raid without any armed ships', () => {
       const unarmedShip = makeShip('s1', 160, true, Zone.Orbital, 0, 5);
       const state = makeState({ cardStacks: [unarmedShip] });

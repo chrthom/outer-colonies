@@ -50,7 +50,7 @@ function isStackOfType(stack: ClientCardStack, type: CardType): boolean {
 }
 
 function isStackArmed(stack: ClientCardStack): boolean {
-  return stack.cards.some(c => !!(<EquipmentCard>CardCollection.cards[c.id])?.attackProfile);
+  return stack.cards.some(c => CardCollection.cards[c.id]?.canAttack);
 }
 
 /**
@@ -150,7 +150,7 @@ export function selectRetractableCard(state: ClientState): BotRetractTarget | un
 
 /**
  * Decides the battle the bot declares this turn from its client state: a raid
- * with all armed mission-ready ships when the bot's fleet clearly exceeds the
+ * with all armed mission-ready ships when the armed fleet clearly exceeds the
  * opponent's orbital defense, otherwise a mission with the fastest
  * mission-ready ships when the fleet is at least as strong as the opponent's
  * total fleet and those fastest ships are at least as strong as the opponent
@@ -163,7 +163,8 @@ export function planBattle(state: ClientState): ClientPlannedBattle {
   const ownStrength = fleetStrength(missionReadyShips);
   const opponentOrbitalStrength = fleetStrength(opponentShips.filter(cs => cs.zone == Zone.Orbital));
   const armedShips = missionReadyShips.filter(isStackArmed);
-  if (armedShips.length > 0 && ownStrength >= opponentOrbitalStrength * raidStrengthFactor) {
+  const armedStrength = fleetStrength(armedShips);
+  if (armedShips.length > 0 && armedStrength >= opponentOrbitalStrength * raidStrengthFactor) {
     return { type: BattleType.Raid, shipIds: armedShips.map(cs => cs.uuid) };
   }
   if (ownStrength >= fleetStrength(opponentShips)) {
