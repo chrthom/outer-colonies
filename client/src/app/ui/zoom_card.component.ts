@@ -29,6 +29,7 @@ export class ZoomCardComponent {
       return {
         cardId: zoom.cardId,
         imageUrl: this.assetPreloader.getCardImageUrl(zoom.cardId),
+        // Clamps keep the zoomed card's half-width (~8%) and half-height (~20%) inside the 16:9 stage
         leftPercent: Math.min(88, Math.max(12, rawLeft)),
         topPercent: Math.min(78, Math.max(22, rawTop))
       };

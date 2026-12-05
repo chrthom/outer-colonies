@@ -6,9 +6,7 @@
     }
     @if (gameActive$ | async) {
       <app-game-hud />
+      <app-option-picker />
     }
   </div>
-  @if (gameActive$ | async) {
-    <app-option-picker />
-  }
 </div>

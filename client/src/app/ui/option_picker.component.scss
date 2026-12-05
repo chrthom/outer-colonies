@@ -1,5 +1,6 @@
 .option-picker-backdrop {
-  position: fixed;
+  // Absolute inside .ui-stage-overlay so the cqw font tokens resolve against the 16:9 stage
+  position: absolute;
   inset: 0;
   z-index: 100;
   pointer-events: auto;
