@@ -7,9 +7,8 @@ import { of, Subject, throwError } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatSelectModule } from '@angular/material/select';
+import { MatRadioModule } from '@angular/material/radio';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatCardModule } from '@angular/material/card';
 import { MatBadgeModule } from '@angular/material/badge';
 import { BrowserAnimationsModule, NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
@@ -42,9 +41,8 @@ describe('RegisterPage', () => {
         MatFormFieldModule,
         MatInputModule,
         MatButtonModule,
-        MatSelectModule,
+        MatRadioModule,
         MatCheckboxModule,
-        MatCardModule,
         MatBadgeModule,
         BrowserAnimationsModule
       ],
@@ -219,6 +217,100 @@ describe('RegisterPage', () => {
   it('should return the cards of the selected starter deck', () => {
     component.starterDeck?.setValue(1);
     expect(component.starterDeckCards).toEqual(starterDecks[1]);
+  });
+
+  it('should expose one named option with a composition description per starter deck', () => {
+    expect(component.starterDeckOptions.length).toBe(starterDecks.length);
+    component.starterDeckOptions.forEach((option, index) => {
+      const cardCount = starterDecks[index].reduce((sum, card) => sum + card[0], 0);
+      expect(option.value).toBe(index);
+      expect(option.name.length).toBeGreaterThan(0);
+      expect(option.description).toContain(`${cardCount} Karten`);
+      expect(option.description).toMatch(/Rumpf: \d+/);
+    });
+  });
+
+  it('should derive per-type counts and the most frequent card for each deck description', () => {
+    expect(component.starterDeckOptions[0].description).toContain('8× Leichter Frachter');
+    expect(component.starterDeckOptions[1].description).toContain('9× Kanonenboot');
+    expect(component.starterDeckOptions[2].description).toContain('6× Korvette');
+  });
+
+  it('should compose accessible preview labels from the shared card metadata', () => {
+    expect(component.cardPreviewTitle(348)).toBe('Rumpf: Kanonenboot');
+    expect(component.cardPreviewAlt(348)).toBe('Spielkarte Kanonenboot (Rumpf)');
+    expect(component.cardPreviewAriaLabel(348)).toBe('Rumpf: Kanonenboot vergrößert anzeigen');
+  });
+
+  it('should fall back to an ID-based German label for unknown card metadata', () => {
+    expect(component.cardPreviewTitle(999)).toBe('Karte 999');
+    expect(component.cardPreviewAlt(999)).toBe('Spielkarte 999');
+    expect(component.cardPreviewAriaLabel(999)).toBe('Karte 999 vergrößert anzeigen');
+  });
+
+  it('should render semantic radio options for all starter decks before selection', () => {
+    const element = fixture.nativeElement;
+    const group = element.querySelector('mat-radio-group[aria-labelledby="starter-deck-label"]');
+    expect(group).withContext('radio group with label').not.toBeNull();
+    const radios: HTMLInputElement[] = Array.from(group.querySelectorAll('input[type="radio"]'));
+    expect(radios.length).toBe(starterDecks.length);
+    component.starterDeckOptions.forEach(option => {
+      const radio = group.querySelector(`input[type="radio"][value="${option.value}"]`);
+      expect(radio).not.toBeNull();
+      const optionText = radio.closest('mat-radio-button')?.textContent ?? '';
+      expect(optionText).toContain(option.name);
+      expect(optionText).toContain(option.description);
+    });
+  });
+
+  it('should render the selected deck as accessible keyboard-operable preview buttons', () => {
+    component.starterDeck?.setValue(0);
+    fixture.detectChanges();
+
+    const grid = fixture.nativeElement.querySelector('#starter-deck-cards');
+    expect(grid).not.toBeNull();
+    const buttons: HTMLButtonElement[] = Array.from(grid.querySelectorAll('button.starter-deck-card'));
+    expect(buttons.length).toBe(starterDecks[0].length);
+    const firstCardId = starterDecks[0][0][1];
+    const firstButton = buttons[0];
+    expect(firstButton.type).toBe('button');
+    expect(firstButton.getAttribute('aria-label')).toBe(`Rumpf: ${'Leichter Frachter'} vergrößert anzeigen`);
+    const img = firstButton.querySelector('img') as HTMLImageElement;
+    expect(img.src).toBe(`https://assets.outercolonies.de/cards/${firstCardId}.png`);
+    expect(img.alt).toBe('Spielkarte Leichter Frachter (Rumpf)');
+    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('decoding')).toBe('async');
+  });
+
+  it('should open the image modal with descriptive metadata from a preview button', () => {
+    component.starterDeck?.setValue(1);
+    fixture.detectChanges();
+
+    const firstButton = fixture.nativeElement.querySelector('button.starter-deck-card');
+    firstButton.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+
+    expect(dialogSpy.open).toHaveBeenCalledTimes(1);
+    const [, config] = dialogSpy.open.calls.mostRecent().args;
+    expect(config?.data).toEqual({
+      src: 'https://assets.outercolonies.de/cards_full/348.png',
+      title: 'Rumpf: Kanonenboot',
+      alt: 'Spielkarte Kanonenboot (Rumpf)'
+    });
+    expect(config?.ariaLabel).toBe('Rumpf: Kanonenboot');
+    expect(config?.restoreFocus).toBeTrue();
+  });
+
+  it('should hide the count badge for single-copy cards and show it for multiples', () => {
+    component.starterDeck?.setValue(0);
+    fixture.detectChanges();
+
+    const grid = fixture.nativeElement.querySelector('#starter-deck-cards');
+    const buttons: HTMLElement[] = Array.from(grid.querySelectorAll('button.starter-deck-card'));
+    starterDecks[0].forEach((card, index) => {
+      const badgeHidden = buttons[index].classList.contains('mat-badge-hidden');
+      expect(badgeHidden).toBe(card[0] === 1);
+    });
   });
 
   it('should call auth service on valid form submit', fakeAsync(() => {
@@ -406,6 +498,77 @@ describe('RegisterPage privacy dialog keyboard interaction', () => {
       expect(document.activeElement).toBe(trigger);
       expect(fixture.componentInstance.dataPrivacy?.value).toBe(consent);
     }
+    fixture.destroy();
+    fixture.nativeElement.remove();
+  }));
+});
+
+describe('RegisterPage card preview dialog keyboard interaction', () => {
+  const setup = () => {
+    TestBed.configureTestingModule({
+      imports: [RegisterPage, RouterTestingModule, NoopAnimationsModule],
+      providers: [
+        {
+          provide: AuthApiService,
+          useValue: jasmine.createSpyObj('AuthApiService', [
+            'register',
+            'checkUsernameExists',
+            'checkEmailExists'
+          ])
+        }
+      ]
+    });
+    const fixture = TestBed.createComponent(RegisterPage);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    fixture.componentInstance.starterDeck?.setValue(0);
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('should close a card preview opened by button click on Escape and restore opener focus', fakeAsync(() => {
+    const fixture = setup();
+    const preview = fixture.nativeElement.querySelector('button.starter-deck-card') as HTMLButtonElement;
+    expect(preview).toBeTruthy();
+    preview.focus();
+    preview.click();
+    fixture.detectChanges();
+    tick();
+
+    const dialog = TestBed.inject(MatDialog);
+    expect(dialog.openDialogs.length).toBe(1);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Leichter Frachter');
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    Object.defineProperty(escape, 'keyCode', { value: 27 });
+    document.activeElement?.dispatchEvent(escape);
+    fixture.detectChanges();
+    tick();
+    expect(dialog.openDialogs.length).toBe(0);
+    expect(document.activeElement).toBe(preview);
+
+    fixture.destroy();
+    fixture.nativeElement.remove();
+  }));
+
+  it('should close a card preview via the visible close button and restore opener focus', fakeAsync(() => {
+    const fixture = setup();
+    const preview = fixture.nativeElement.querySelector('button.starter-deck-card') as HTMLButtonElement;
+    preview.focus();
+    preview.click();
+    fixture.detectChanges();
+    tick();
+
+    const dialog = TestBed.inject(MatDialog);
+    const closeButtons = document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button.modal-close');
+    expect(closeButtons.length).toBe(1);
+    expect(closeButtons[0].getAttribute('aria-label')).toBe('Schließen');
+    closeButtons[0].click();
+    fixture.detectChanges();
+    tick();
+    expect(dialog.openDialogs.length).toBe(0);
+    expect(document.activeElement).toBe(preview);
+
     fixture.destroy();
     fixture.nativeElement.remove();
   }));

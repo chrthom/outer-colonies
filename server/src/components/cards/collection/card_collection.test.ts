@@ -1,4 +1,5 @@
 import { CardType } from '../../../shared/config/enums';
+import { starterDecks, starterDeckCardMeta, starterDeckNames } from '../../../shared/config/starter_decks';
 import CardProfile, { AttackProfile } from '../card_profile';
 import EquipmentCard from '../types/equipment_card';
 import CardCollection from './card_collection';
@@ -33,6 +34,30 @@ weaponCards.forEach(c => {
         expect(c.attackProfile[v as keyof AttackProfile]).toBeLessThanOrEqual(0);
       }
     });
+  });
+});
+
+test('starter deck names match the number of starter decks', () => {
+  expect(starterDeckNames.length).toBe(starterDecks.length);
+});
+
+test('starter deck card metadata contains exactly the starter deck cards', () => {
+  const usedCardIds = new Set(starterDecks.flat().map(c => c[1]));
+  const metaCardIds = new Set(Object.keys(starterDeckCardMeta).map(Number));
+  expect(metaCardIds).toEqual(usedCardIds);
+});
+
+starterDecks.flat().forEach(([amount, cardId]) => {
+  test(`starter deck card ${cardId} metadata should match its card definition`, () => {
+    const card = CardCollection.cards[cardId];
+    const meta = starterDeckCardMeta[cardId];
+    expect(card).toBeDefined();
+    expect(meta).toBeDefined();
+    expect(meta.name).toBe(card.name);
+    expect(meta.type).toBe(card.type);
+  });
+  test(`starter deck card ${cardId} amount should be positive`, () => {
+    expect(amount).toBeGreaterThan(0);
   });
 });
 
