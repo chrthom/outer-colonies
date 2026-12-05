@@ -520,16 +520,19 @@ outer wall-clock backstops:
 
 | Role                              | `MAX_TURNS` (`--max-turns`) | `MAX_TOKENS` (`--max-tokens`, prompt + completion) | `TIME_LIMIT_SEC` (`--time-limit`) | job `timeout-minutes` | Rationale                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------------------- | --------------------------- | -------------------------------------------------- | --------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| implementer                       | 800                         | 6M                                                 | 5400                              | 105                   | the heaviest role: reads issue + AGENTS.md, full src, writes code + tests, runs build/test/lint. Turn cap is a generous runaway guard and the 90-min deadline is the real constraint                                                                                                                                                                                    |
-| reviewer                          | 400                         | 4M                                                 | 3600                              | 75                    | read-only but adversarial: reads diff + linked issue + prior reviews, runs build/test/lint once; calibrate from `export.json` artifacts                                                                                                                                                                                                                                  |
-| fixer (incl. conflict resolution) | 400                         | 4M                                                 | 3600                              | 75                    | scoped to one review's findings and/or one conflict; usually well under. Conflict resolution is bounded work; a conflict-heavy run that cannot finish stops with `WALL:` like anything else                                                                                                                                                                             |
+| implementer                       | 300                         | 10M                                                | 5400                              | 105                   | the heaviest role: reads issue + AGENTS.md, full src, writes code + tests, runs build/test/lint. Calibrated 2026-12-05 from the #983 budget stop (6M raw tokens in 19 min, ~70k tokens/step from a ~140k-token context, 86/800 steps — raw tokens count cached re-sends, so the token cap is runaway insurance, not a cost guard); honest runs so far: 27–137 steps / 615k–1.56M tokens, so the 300-turn cap is the loop/runaway guard and the 90-min deadline remains the real constraint |
+| reviewer                          | 300                         | 4M                                                 | 3600                              | 75                    | read-only but adversarial: reads diff + linked issue + prior reviews, runs build/test/lint once; calibrate from `export.json` artifacts                                                                                                                                                                                                                                  |
+| fixer (incl. conflict resolution) | 300                         | 4M                                                 | 3600                              | 75                    | scoped to one review's findings and/or one conflict; usually well under. Conflict resolution is bounded work; a conflict-heavy run that cannot finish stops with `WALL:` like anything else                                                                                                                                                                             |
 
 **Token semantics change**: Vibe's `--max-tokens` counts raw cumulative **prompt + completion
 tokens** (`usage.total_tokens` across the root session and any subagents), whereas the earlier
 watchdog used cost-weighted tokens (`input + output + cache.write + 0.1 × cache.read`). With
 prompt caching, raw `total_tokens` is larger per step than the old uncached-equivalent figure,
-so `MAX_TOKENS` (`6M` / `4M`) should be calibrated against `out/export.json` after the first
-live runs. Token spend remains the direct measure of work; a `token_limit` stop is a truthful
+so `MAX_TOKENS` should be calibrated against `out/export.json` after the first
+live runs (calibrated 2026-12-05: implementer raised `6M` → `10M` after the #983 implementer hit
+the cap 19 min into its 90-min budget — 86 steps, 6.03M tokens, $1.10, overwhelmingly cached
+re-sends of a ~140k-token context; reviewer/fixer stay at `4M` until their runs show the same
+pattern). Token spend remains the direct measure of work; a `token_limit` stop is a truthful
 "this run consumed excessive tokens". A `turn_limit` stop means the agent looped: the cap is
 deliberately far above any honest run. Hard ceiling independent of Vibe: the GitHub job
 timeout (`timeout-minutes`) set 15 min above each `--time-limit`, so a wedged process cannot
@@ -544,7 +547,7 @@ issue/PR and `AGENTS.md`, implement, then reserve the last ~20% of the budget fo
 it cannot finish within the budget, it must stop early with `WALL: <reason>` rather than
 run until the harness stops it — a deliberate stop yields a useful escalation, a budget hit
 does not. Caveat: agents cannot observe their live usage, so this is planning guidance, not
-a hard guarantee; the harness cap remains the enforcement and the two complement each other.
+a hard guarantee; the harness cap remains the enforcement and the two complement each other. The role prompts carry context-hygiene rules (truncate verbose command output, iterate on the affected subproject's checks only, run the full repo-root check set once at the end): every step re-sends the whole context, so accumulated command output — not new content — dominates the raw token burn of a context-heavy run.
 
 ## Failure handling
 
