@@ -133,12 +133,14 @@ export class Card217 extends TacticCard {
 
 export class Card222 extends TacticCard {
   private readonly cardsToRestore = 3;
+  private readonly cardsToDraw = 1;
   constructor() {
     super(222, 'Wracks plündern', 2, TacticDiscipline.Trade);
   }
   onEnterGame(player: Player, target: CardStack, cardStack: CardStack, optionalParameters?: number[]) {
     this.tributeMultipleFromPile(optionalParameters, player.discardPile, c => player.deck.push(c));
     player.shuffleDeck();
+    player.drawCards(this.cardsToDraw);
   }
   getValidTargets(player: Player): CardStack[] {
     return player.discardPile.filter(c => c.type == CardType.Hull).length > 0
