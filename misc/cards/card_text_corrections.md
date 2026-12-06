@@ -161,3 +161,23 @@ This file tracks manual text corrections made during the ICON placeholder review
 | 233 | effect | Reaktiviere {ICON:equipment} deines Gegners, die in Summe bis zu 4 {ICON:point_defense} bieten. | Reaktiviere {ICON:equipment}, die in Summe bis zu 4 {ICON:point_defense} bieten. | Reverted earlier "consistency" edit that wrongly added "deines Gegners": code (Card233 via tactic_card.ts togglePointDefense) reactivates point defense on the attacked (usually own) ship; printed card does not contain the phrase |
 | 229 | effect | Ziehe Karten bis du 2 {ICON:orb} gezogen hast. | Ziehe Karten bis du 2 {ICON:infrastructure} gezogen hast. | Code (Card229) draws infrastructure cards; card graphic and code are authoritative, CSV was wrong |
 | 427 | effect | Ziehe Karten bis du 2 {ICON:orb} gezogen hast. | Ziehe Karten bis du 2 {ICON:infrastructure} gezogen hast. | Code (Card427) draws infrastructure cards; card graphic and code are authoritative, CSV was wrong |
+| 504 | effect | einen Angriff auf eine gegnerischer Schiff | einen Angriff auf ein gegnerisches Schiff | Grammar fix of printed text (Ed5 text backfill, #996) |
+| 504 | lore | gilt der Besitz eines interplanetaren Geschützes ein Prestigesymbol | gilt der Besitz eines interplanetaren Geschützes als Prestigesymbol | Added missing "als" of printed text (Ed5 text backfill, #996) |
+| 517 | effect | Durchsuche dein Deck nach einer {ICON:orb} und nehme sie auf die Hand. | Durchsuche dein Deck nach einer {ICON:orb}-Karte, zeige sie deinen Gegnern, mische dein Deck und lege sie auf dein Deck. | CSV follows code (Card517 puts the orb on top of the deck, not into the hand, cf. Card123); printed text deviates |
+| 525 | effect | Mische all deine Handkarten in dein Deck. Dann ziehe 5 Karten. | Lege alle Karten deiner Hand auf deinen Ablagestapel. Ziehe dann 5 Karten. | CSV follows code (Card525 discards the hand via discardHandCards, it does not shuffle it into the deck); printed text deviates |
+| 530 | lore | Als die ersten Quarantänebefehle von eintrafen | Als die ersten Quarantänebefehle eintrafen | Printed text is grammatically broken (dangling "von"); dropped the dangling word (Ed5 text backfill, #996) |
+| 531 | lore | Als die ersten Quarantänebefehle von eintrafen, war es bereits zu spät. Die Kolonien auf Europa und Ganymed ... | Eine zivile Werft baut Frachter, eine militärische Werft baut Kanonenboote – der Unterschied liegt nur im Auftrag. | Printed card erroneously carries the identical Pandemie (530) lore; new fitting lore written (Ed5 text backfill, #996) |
+| 532 | effect | Führe diesen Angriff auf Reichweite 1 auf ein am Gefecht beteiligten Schiff aus. | Führe diesen Angriff auf ein am Gefecht beteiligtes Schiff aus. | CSV follows code (attack profile range 0, no Reichweite restriction); printed "Reichweite 1" is a print-vs-code value deviation |
+| 533 | effect | Führe diesen Angriff auf Reichweite 1 auf ein am Gefecht beteiligten Schiff aus. | Führe diesen Angriff auf ein am Gefecht beteiligtes Schiff aus. | Same as 532: CSV follows code (range 0) |
+| 554 | tags |  | Einmalige Verwendung | Plain EquipmentCard = single use per battle, like all other torpedoes (per balancing.md) |
+| 555 | tags |  | Einmalige Verwendung Tribut 1 | Single-use per battle plus printed tribute cost (cf. 210); note: code (Card555) requires selecting a hand card but does not consume it - code gap, text follows the printed design |
+| 526 | tags |  | Tribut 1 Aktion ( {ICON:tactic} Wissenschaft) | Printed "Tribut 1 Aktion (Wissenschaft)"; same code gap as 555: Card526 requires hand card selection but does not consume it |
+| 560 | tags |  | Planetar | CardPowerPlant (Card560) is only attachable to colony; matches Kraftwerk convention of editions 1-4 and printed card |
+| 522 | damage_abm; damage_shield | (empty) | 0; 0 | Explicit zero backfill for complete attack rows (consistency standard of 501/555, #996) |
+| 504 | damage_abm; damage_shield | (empty) | 0; 0 | Explicit zero backfill (#996) |
+| 528 | damage_abm; damage_shield; damage_armour | (empty) | 0; 0; 0 | Explicit zero backfill (#996) |
+| 532 | damage_abm; damage_shield | (empty) | 0; 0 | Explicit zero backfill (#996) |
+| 533 | damage_shield | (empty) | 0 | Explicit zero backfill (#996) |
+| 537 | damage_shield | (empty) | 0 | Explicit zero backfill (#996) |
+| 554 | damage_shield | (empty) | 0 | Explicit zero backfill (#996) |
+| 545/558/559/561 | effect |  |  | Left empty intentionally: pure stat cards without on-enter/durability behaviour (convention of editions 1-4, e.g. 141/236/316/337/346/429/443); 522/537/554/555 weapon equipment likewise (Ed5 text backfill, #996) |
