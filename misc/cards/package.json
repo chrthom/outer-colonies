@@ -3,6 +3,9 @@
   "description": "Programmatic card PNG generator from cards.csv and card artwork",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.15"
+  },
   "scripts": {
     "render": "node render_cards.mjs"
   },

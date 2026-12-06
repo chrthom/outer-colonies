@@ -332,6 +332,7 @@ The `misc` directory contains the pipeline that turns the designed cards into da
   - `out/cards_full/<id>.png`: full `822×1122` px (`300 DPI`) print-resolution PNGs
   - `out/cards/<id>.png`: `411×561` px thumbnails for the game client and website
 - `misc/cards/extract_assets.py` (GIMP python-fu) and `misc/cards/prepare_inline_icons.py` handle one-time extraction of shared template layers and artwork crops from source XCFs, and `misc/cards/compare_cards.py` verifies rendered PNGs against existing exports.
+- The renderer requires the TeX Live Latin Modern fonts (`lmmonocaps10`, `lmmonolt10`, `lmsans10`, `lmroman10` as `.otf`) under `/usr/share/texmf/fonts/opentype/public/lm/` (TeX Live `lm` package); the script fails on startup when any of the card fonts is unavailable.
 - The client loads card images per match from `<assetBaseURL>/cards/<id>.png` (`client/src/app/scenes/resource-loader.ts`), including ID 0 for the colony.
 
 #### Client Runtime Assets

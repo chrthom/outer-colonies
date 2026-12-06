@@ -154,7 +154,7 @@ def export_isolated_subtree(img, target_name, out_path, crop=None, parent_path=N
         # Hide everything except ancestors of target and descendants of target
         keep_ids = {id(layer) for layer in path}
 
-        def walk_hide(items, inside_target=False):
+        def walk_hide(items):
             for item in items:
                 if item is target:
                     item.set_visible(True)
@@ -162,8 +162,8 @@ def export_isolated_subtree(img, target_name, out_path, crop=None, parent_path=N
                 elif id(item) in keep_ids:
                     item.set_visible(True)
                     if item.is_group():
-                        walk_hide(item.get_children(), inside_target=False)
-                elif not inside_target:
+                        walk_hide(item.get_children())
+                else:
                     item.set_visible(False)
 
         walk_hide(dup.get_layers())

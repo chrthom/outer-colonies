@@ -175,6 +175,7 @@ function deriveBackground(row) {
         Number(row.armour) > 0 ||
         Number(row.shield) > 0 ||
         Number(row.abm) > 0 ||
+        // Card 425 (Reaktivpanzerung) carries its protective effect in the effect text instead of armour/shield/abm stats, but belongs on the defense background
         row.id === '425'
       ) {
         return 'equipment_defense';
@@ -221,6 +222,13 @@ function buildModules(row) {
     if (!Number.isNaN(num) && num < 0) {
       red.push({ color: 'red', icon, value: raw });
     }
+  }
+
+  if (blue.length + yellow.length > 7) {
+    console.warn(`WARN: Card ${row.id} has more blue/yellow modules (${blue.length + yellow.length}) than the 7 available slots; excess modules are dropped`);
+  }
+  if (blue.length + yellow.length + red.length > 7) {
+    console.warn(`WARN: Card ${row.id} has ${blue.length + yellow.length + red.length} modules in total, exceeding the 7 slots; red badges overlap the blue/yellow ones`);
   }
 
   const placed = [];
@@ -384,10 +392,35 @@ async function main() {
     await page.goto(pathToFileURL(TEMPLATE_PATH).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
 
+    // One spec per @font-face declaration in template.html; fonts.load() also
+    // forces unloaded faces to fetch, so check() cannot false-negative on them
+    const requiredFonts = [
+      '50px "LM Mono Caps 10"',
+      '50px "LM Mono Light 10"',
+      'bold 50px "LM Mono Light 10"',
+      '50px "LM Sans 10"',
+      'bold 50px "LM Sans 10"',
+      'italic 50px "LM Sans 10"',
+      'bold italic 50px "LM Sans 10"',
+      'italic 50px "LM Roman 10"',
+      'bold italic 50px "LM Roman 10"'
+    ];
+    const missingFonts = await page.evaluate(async specs => {
+      await Promise.allSettled(specs.map(spec => document.fonts.load(spec)));
+      return specs.filter(spec => !document.fonts.check(spec));
+    }, requiredFonts);
+    if (missingFonts.length > 0) {
+      console.error(
+        `ERROR: Required fonts not available (TeX Live fonts expected under /usr/share/texmf): ${missingFonts.join(', ')}`
+      );
+      process.exit(1);
+    }
+
     const assetsBase = toBaseUrl(opts.assets);
     const artworkIsRemote = isHttpUrl(opts.artwork);
     const artworkBase = toBaseUrl(opts.artwork);
     let rendered = 0;
+    const failedCards = [];
 
     for (const row of targetRows) {
       if (!artworkIsRemote) {
@@ -447,7 +480,9 @@ async function main() {
       }, cardData);
 
       if (loadErrors.length > 0) {
-        console.warn(`WARN: Card ${row.id} failed to load image(s): ${loadErrors.join(', ')}`);
+        console.warn(`WARN: Card ${row.id} failed to load image(s): ${loadErrors.join(', ')}, skipping`);
+        failedCards.push(row.id);
+        continue;
       }
 
       const rawFullPng = await page.screenshot({ type: 'png' });
@@ -482,6 +517,10 @@ async function main() {
     }
 
     console.log(`Done: rendered ${rendered} cards to ${opts.outDir} (cards_full${opts.thumbnails ? ' + cards' : ''})`);
+    if (failedCards.length > 0) {
+      console.error(`ERROR: Skipped ${failedCards.length} card(s) with image load failures: ${failedCards.join(', ')}`);
+      process.exitCode = 1;
+    }
   } finally {
     await browser.close();
   }
