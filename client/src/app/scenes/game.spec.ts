@@ -243,6 +243,24 @@ describe('Game scene - service binding & lifecycle', () => {
     handles.socket.disconnect$.next();
     expect(game.connectionLost).toBeFalse();
   });
+
+  it('destroys the on-screen option picker when Escape cancels the pending selection', () => {
+    const optionPicker = {
+      handCardUUID: 'hand-1',
+      targetUUID: 'stack-1',
+      sync: jasmine.createSpy('sync'),
+      destroy: jasmine.createSpy('destroy')
+    };
+    (game.obj as unknown as { optionPicker: unknown }).optionPicker = optionPicker;
+
+    handles.interaction.openOptionPicker('hand-1', 'stack-1', [101], 1);
+    expect(optionPicker.sync).toHaveBeenCalled();
+
+    handles.interaction.handleEscapeKey();
+
+    expect(optionPicker.destroy).toHaveBeenCalled();
+    expect(handles.interaction.pendingOptionPicker).toBeUndefined();
+  });
 });
 
 describe('Game scene - getCardMovementEvent', () => {
