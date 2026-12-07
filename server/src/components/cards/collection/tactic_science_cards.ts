@@ -357,9 +357,12 @@ export class Card526 extends TacticCard {
   constructor() {
     super(526, 'Forschungsexpedition', 2, TacticDiscipline.Science);
   }
-  onEnterGame(player: Player) {
-    player.actionPool.push(...this.oneTimeActionPool.pool);
-    player.drawCards(this.cardsToDraw);
+  onEnterGame(player: Player, target: CardStack, cardStack: CardStack, optionalParameters?: number[]) {
+    this.tributeHandCard(player, optionalParameters, uuid => {
+      player.discardHandCards(uuid);
+      player.actionPool.push(...this.oneTimeActionPool.pool);
+      player.drawCards(this.cardsToDraw);
+    });
   }
   getValidTargets(player: Player): CardStack[] {
     return player.hand.length > 1 ? this.onlyColonyTarget(player.cardStacks) : [];
