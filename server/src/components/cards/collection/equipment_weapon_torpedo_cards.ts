@@ -251,6 +251,14 @@ export class Card555 extends EquipmentCard {
       ? player.cardStacks.filter(cs => cs.type == CardType.Hull && cs.profileMatches(this.profile))
       : [];
   }
+  override onEnterGame(
+    player: Player,
+    target: CardStack,
+    cardStack: CardStack,
+    optionalParameters?: number[]
+  ) {
+    this.tributeHandCard(player, optionalParameters, uuid => player.discardHandCards(uuid));
+  }
   override onEnterGameSelectableCardOptions(player: Player): number[] | undefined {
     return removeFirstMatchingElement(player.hand.slice(), cs => cs.card.id == this.id).map(c => c.card.id);
   }
