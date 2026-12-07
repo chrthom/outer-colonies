@@ -11,7 +11,6 @@ import { opponentPlayerNo, spliceCardById, spliceFrom } from '../../utils/helper
 import Card, { AttackResult, CardRarity } from '../card';
 import { AttackProfile, CardProfileConfig } from '../card_profile';
 import CardStack from '../card_stack';
-import { logger } from '../../utils/logger';
 
 export default abstract class TacticCard extends Card {
   readonly attackProfile?: AttackProfile;
@@ -101,17 +100,6 @@ export default abstract class TacticCard extends Card {
     if (card) action(card);
     else this.warnTributeNotFound();
   }
-  protected tributeHandCard(
-    player: Player,
-    optionalParameters: number[] | undefined,
-    action: (uuid: string) => void
-  ) {
-    const cardId = optionalParameters?.[0];
-    if (cardId === undefined) return;
-    const handCardUUID = player.hand.find(cs => cs.card.id == cardId)?.uuid;
-    if (handCardUUID) action(handCardUUID);
-    else this.warnTributeNotFound();
-  }
   protected tributeMultipleFromPile(
     optionalParameters: number[] | undefined,
     pile: Card[],
@@ -121,9 +109,6 @@ export default abstract class TacticCard extends Card {
       const card = spliceCardById(pile, cardId);
       if (card) action(card);
     });
-  }
-  private warnTributeNotFound() {
-    logger.warn(`No card found for optional parameter when playing card '${this.name}'`);
   }
   protected drawSpecificCards(
     player: Player,
