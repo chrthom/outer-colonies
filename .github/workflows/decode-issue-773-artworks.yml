@@ -1,0 +1,34 @@
+name: decode-issue-773-artworks
+on:
+  push:
+    branches:
+      - feature/773_colony_card_artworks
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 artwork proposals to PNG
+        run: |
+          set -euo pipefail
+          cd misc/cards/artworks/issue-773
+          for f in *.png.b64; do
+            base64 --decode "$f" > "${f%.b64}"
+            rm "$f"
+          done
+          rm -f _binary_test.png
+      - name: Commit decoded PNGs and remove helper files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A misc/cards/artworks/issue-773
+          git rm -q .github/workflows/decode-issue-773-artworks.yml
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "chore(cards): decode artwork proposals to binary PNGs"
+            git push
+          fi
