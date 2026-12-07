@@ -95,4 +95,28 @@ describe('Card555 Penetrator-Torpedos', () => {
       expect(card.onEnterGameNumberOfSelectableCardOptions()).toBe(1);
     });
   });
+
+  describe('hasValidEnterGameOptionalParameters', () => {
+    beforeEach(() => {
+      player.hand.push(new RootCardStack(card, Zone.Hand, player));
+    });
+
+    test('accepts the offered tribute card id', () => {
+      expect(card.hasValidEnterGameOptionalParameters(player, [tributeCard.id])).toBe(true);
+    });
+
+    test('rejects missing, empty, unknown or too many selections', () => {
+      expect(card.hasValidEnterGameOptionalParameters(player, undefined)).toBe(false);
+      expect(card.hasValidEnterGameOptionalParameters(player, [])).toBe(false);
+      expect(card.hasValidEnterGameOptionalParameters(player, [999])).toBe(false);
+      expect(card.hasValidEnterGameOptionalParameters(player, [tributeCard.id, tributeCard.id])).toBe(false);
+    });
+
+    test('rejects selections for cards without selectable card options', () => {
+      const plainCard = new MockCard(303);
+      expect(plainCard.hasValidEnterGameOptionalParameters(player, undefined)).toBe(true);
+      expect(plainCard.hasValidEnterGameOptionalParameters(player, [])).toBe(true);
+      expect(plainCard.hasValidEnterGameOptionalParameters(player, [tributeCard.id])).toBe(false);
+    });
+  });
 });

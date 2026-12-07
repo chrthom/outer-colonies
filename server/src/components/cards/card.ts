@@ -90,6 +90,21 @@ export default abstract class Card {
   onEnterGameNumberOfSelectableCardOptions(player: Player): number {
     return 0;
   }
+  /**
+   * Checks whether the client-supplied optional parameters of a hand card play are a
+   * valid selection: exactly {@link onEnterGameNumberOfSelectableCardOptions} card ids,
+   * each one of the {@link onEnterGameSelectableCardOptions} for the given player (#1014).
+   */
+  hasValidEnterGameOptionalParameters(player: Player, optionalParameters: number[] | undefined): boolean {
+    const requiredCount = this.onEnterGameNumberOfSelectableCardOptions(player);
+    if (requiredCount == 0) return !optionalParameters || optionalParameters.length == 0;
+    const selectableOptions = this.onEnterGameSelectableCardOptions(player) ?? [];
+    return (
+      optionalParameters != undefined &&
+      optionalParameters.length == requiredCount &&
+      optionalParameters.every(id => selectableOptions.includes(id))
+    );
+  }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onMissionCompletion(player: Player) {}
   abstract onEnterGame(
