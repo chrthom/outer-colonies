@@ -1,4 +1,5 @@
 import { CardType } from '../../../shared/config/enums';
+import { constants } from '../../../shared/config/constants';
 import { rules } from '../../../shared/config/rules';
 import Player from '../../game_state/player';
 import ActionPool, { CardAction } from '../action_pool';
@@ -7,7 +8,7 @@ import CardStack from '../card_stack';
 
 export default class ColonyCard extends Card {
   constructor() {
-    super(0, 'Colony', CardType.Colony, 0, {
+    super(constants.colonyID, 'Kolonie', CardType.Colony, 0, {
       hp: rules.colonyHP,
       omega: 999,
       psi: 999,

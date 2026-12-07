@@ -1,4 +1,5 @@
 import { BattleType, Zone } from '../../shared/config/enums';
+import { constants } from '../../shared/config/constants';
 import {
   ClientCard,
   ClientCardStack,
@@ -193,7 +194,7 @@ describe('Bot strategy', () => {
 
     test('prefers an enemy ship in the neutral zone over the enemy colony', () => {
       const enemyShip = makeShip('enemy-ship', 160, false, Zone.Neutral);
-      const enemyColony = makeStack('enemy-colony', [0], false, Zone.Colony);
+      const enemyColony = makeStack('enemy-colony', [constants.colonyID], false, Zone.Colony);
       const state = makeState({ cardStacks: [enemyShip, enemyColony] });
       const handCard = makeHandCard('h1', 173, true, ['enemy-ship', 'enemy-colony']);
 
@@ -211,7 +212,7 @@ describe('Bot strategy', () => {
 
     test('prefers an own card in the colony zone over the own colony', () => {
       const ownInfra = makeStack('own-infra', [185], true, Zone.Colony);
-      const ownColony = makeStack('own-colony', [0], true, Zone.Colony);
+      const ownColony = makeStack('own-colony', [constants.colonyID], true, Zone.Colony);
       const state = makeState({ cardStacks: [ownInfra, ownColony] });
       const handCard = makeHandCard('h1', 173, true, ['own-infra', 'own-colony']);
 
@@ -219,7 +220,7 @@ describe('Bot strategy', () => {
     });
 
     test('targets the own colony when it is the only valid target', () => {
-      const ownColony = makeStack('own-colony', [0], true, Zone.Colony);
+      const ownColony = makeStack('own-colony', [constants.colonyID], true, Zone.Colony);
       const state = makeState({ cardStacks: [ownColony] });
       const handCard = makeHandCard('h1', 173, true, ['own-colony']);
 

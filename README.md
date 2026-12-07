@@ -329,7 +329,7 @@ The `misc` directory contains the pipeline that turns the designed cards into da
 #### Card Images
 
 - Card PNGs are renamed by `misc/cards/card_bulk_rename.sh` to `cards/<id>.png` (edition digit + card ID) and resized by `misc/cards/card_bulk_resize.sh` to 411×561 px (ImageMagick).
-- The client loads card images per match from `<assetBaseURL>/cards/<id>.png` (`client/src/app/scenes/resource-loader.ts`), including ID 0 for the colony.
+- The client loads card images per match from `<assetBaseURL>/cards/<id>.png` (`client/src/app/scenes/resource-loader.ts`). Special image IDs below 100 are reserved, with ID 0 being the card back side; the colony card uses ID 100 (`constants.colonyID`, the `colony` row in `misc/cards/cards.csv`) and is never part of booster content.
 
 #### Client Runtime Assets
 

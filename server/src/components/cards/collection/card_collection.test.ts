@@ -1,4 +1,6 @@
 import { CardType } from '../../../shared/config/enums';
+import { constants } from '../../../shared/config/constants';
+import { editions } from '../../../shared/config/editions';
 import { starterDecks, starterDeckCardMeta, starterDeckNames } from '../../../shared/config/starter_decks';
 import CardProfile, { AttackProfile } from '../card_profile';
 import EquipmentCard from '../types/equipment_card';
@@ -10,6 +12,24 @@ test('no two registered cards should share the same id', () => {
   const ids = CardCollection.allCards.map(c => c.id);
   expect(new Set(ids).size).toBe(ids.length);
 });
+
+test('the colony card is registered at its reserved ID', () => {
+  const colony = CardCollection.cards[constants.colonyID];
+  expect(colony).toBeDefined();
+  expect(colony.type).toBe(CardType.Colony);
+});
+
+Object.keys(editions)
+  .map(Number)
+  .forEach(edition => {
+    test(`booster content of edition ${edition} never contains colony cards`, () => {
+      for (let i = 0; i < 50; i++) {
+        expect(CardCollection.generateBoosterContent(edition).some(c => c.type == CardType.Colony)).toBe(
+          false
+        );
+      }
+    });
+  });
 
 const equipmentCards = allCards.filter(c => c.type == CardType.Equipment);
 const infrastructureCards = allCards.filter(c => c.type == CardType.Infrastructure);
@@ -61,7 +81,11 @@ starterDecks.flat().forEach(([amount, cardId]) => {
   });
 });
 
-allCards.forEach((c, index, a) => {
+// Colony cards are excluded from booster content, so the ID-sorted rarity ordering
+// invariant of the collectible cards does not apply to them.
+const orderedCards = allCards.filter(c => c.type != CardType.Colony);
+
+orderedCards.forEach((c, index, a) => {
   test(`"${c.name}" (${c.id}) rarity should be between 0 and 5`, () => {
     expect(c.rarity).toBeLessThanOrEqual(5);
     expect(c.rarity).toBeGreaterThanOrEqual(0);

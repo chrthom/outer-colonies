@@ -1,4 +1,4 @@
-import { Rarity } from '../../../shared/config/enums';
+import { CardType, Rarity } from '../../../shared/config/enums';
 import { starterDecks } from '../../../shared/config/starter_decks';
 import { botDecks } from '../../bot/decks';
 import Card from '../card';
@@ -30,6 +30,7 @@ import { allCards as tacticMilitaryCards } from './tactic_military_cards';
 import { allCards as tacticScienceCards } from './tactic_science_cards';
 
 const allCardInstances: Card[] = [
+  // Colony card at the edition 1 block start; excluded from booster draws below
   new ColonyCard(),
   ...equipmentDefenseCards,
   ...equipmentUtilCards,
@@ -88,6 +89,8 @@ export default class CardCollection {
 
   private static pickRandomCard(edition: number, rarity: Rarity): Card {
     const relevantCards = this.allCards
+      // Colony cards are never part of booster content, even though they share the edition ID blocks
+      .filter(c => c.type != CardType.Colony)
       .filter(c => Math.floor(c.id / 100) == edition)
       .filter(
         c =>

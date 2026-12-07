@@ -1,3 +1,4 @@
+import { constants } from '@shared/config/constants';
 import { backgroundConfig } from '../config/background';
 import { environment } from '../../environments/environment';
 
@@ -99,5 +100,7 @@ export function loadPreloadableResources(load: Phaser.Loader.LoaderPlugin) {
 
 export function loadCardResources(load: Phaser.Loader.LoaderPlugin, cardIds: number[]) {
   load.baseURL = `${assetBaseURL()}/`;
-  [0, 1].concat(cardIds).forEach(id => load.image(`card_${id}`, `cards/${id}.png`));
+  [constants.cardBackSideID, constants.colonyID]
+    .concat(cardIds)
+    .forEach(id => load.image(`card_${id}`, `cards/${id}.png`));
 }

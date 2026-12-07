@@ -69,7 +69,7 @@ describe('resource-loader', () => {
       expect(loaderStub.baseURL).toBe('https://assets.staging.outercolonies.de/');
       expect(loaderStub.image.calls.allArgs()).toEqual([
         ['card_0', 'cards/0.png'],
-        ['card_1', 'cards/1.png'],
+        ['card_100', 'cards/100.png'],
         ['card_101', 'cards/101.png'],
         ['card_202', 'cards/202.png']
       ]);
