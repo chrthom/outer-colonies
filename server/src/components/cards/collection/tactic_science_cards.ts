@@ -343,7 +343,7 @@ export class Card525 extends TacticCard {
     super(525, 'Heureka!', 2, TacticDiscipline.Science);
   }
   onEnterGame(player: Player) {
-    player.discardHandCards(...player.hand.map(h => h.uuid));
+    player.shuffleHandCardsIntoDeck();
     player.drawCards(this.cardsToDraw);
   }
   getValidTargets(player: Player): CardStack[] {

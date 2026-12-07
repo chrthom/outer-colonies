@@ -68,6 +68,15 @@ export default class Player {
   drawCards(num: number) {
     this.takeCards(this.pickCardsFromDeck(num));
   }
+  /**
+   * Moves all hand cards back into the deck and shuffles it (e.g. Heureka!);
+   * unlike a discard, this must not reveal the moved cards to the opponents.
+   */
+  shuffleHandCardsIntoDeck() {
+    this.deck.push(...this.hand.flatMap(cs => cs.cards));
+    this.hand = [];
+    this.shuffleDeck();
+  }
   discardCards(...cards: Card[]) {
     this.discardPile.push(...cards);
   }
