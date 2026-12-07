@@ -7,14 +7,17 @@ import Player from './game_state/player';
 import { InterventionAttack } from './game_state/intervention';
 import CardStack, { AttachmentCardStack, RootCardStack } from './cards/card_stack';
 import { CardProfileConfig } from './cards/card_profile';
+import { CardAction } from './cards/action_pool';
 import EquipmentCard from './cards/types/equipment_card';
 import HullCard, { toHullMultipart } from './cards/types/hull_card';
 import TacticCard from './cards/types/tactic_card';
+import { Card555 } from './cards/collection/equipment_weapon_torpedo_cards';
 import { ClientState } from '../shared/interfaces/client_state';
 import { constants } from '../shared/config/constants';
 import { rules } from '../shared/config/rules';
 import {
   BattleType,
+  CardType,
   GameResultType,
   InterventionType,
   MsgTypeInbound,
@@ -182,6 +185,59 @@ describe('MsgTypeInbound.Attack with all weapons', () => {
     expect((<InterventionAttack>match.intervention).src).toBe(weapons[1]);
     expect(state.intervention?.attack?.sourceSubUUID).toBe(weapons[1].uuid);
     expect(match.pendingActionPlayerNo).toBe(1);
+  });
+});
+
+describe('MsgTypeInbound.Handcard with selectable card options', () => {
+  let match: Match;
+  let socketMocks: [SocketMock, SocketMock];
+  let player: Player;
+  let torpedoStack: CardStack;
+  let tributeStack: CardStack;
+  let ownHull: CardStack;
+  let playHandCard: (...args: unknown[]) => void;
+
+  beforeEach(() => {
+    socketMocks = [createSocketMock(0), createSocketMock(1)];
+    match = new Match('test-room', socketMocks[0].socket, socketMocks[1].socket);
+    match.activePlayerNo = 0;
+    match.pendingActionPlayerNo = 0;
+    match.turnPhase = TurnPhase.Build;
+    player = match.players[0];
+    player.actionPool.push(new CardAction(CardType.Equipment));
+    torpedoStack = new RootCardStack(new Card555(), Zone.Hand, player);
+    tributeStack = new RootCardStack(new MockHullCard(301), Zone.Hand, player);
+    player.hand.push(torpedoStack, tributeStack);
+    ownHull = new RootCardStack(new MockHullCard(302, { hp: 5, phi: 1 }), Zone.Orbital, player);
+    player.cardStacks.push(ownHull);
+    gameSocketListeners(createIoMock(socketMocks.map(sm => sm.socket)), socketMocks[0].socket);
+    const registration = socketMocks[0].on.mock.calls.find(([event]) => event == MsgTypeInbound.Handcard);
+    if (!registration) throw new Error('Handcard handler was not registered');
+    playHandCard = registration[1];
+  });
+
+  test('plays the card and discards the selected tribute', () => {
+    playHandCard(torpedoStack.uuid, ownHull.uuid, [301]);
+
+    expect(player.hand).toEqual([]);
+    expect(player.discardPile).toContain(tributeStack.card);
+    expect(ownHull.cardStacks).toContain(torpedoStack);
+  });
+
+  test('rejects the play without tribute selection', () => {
+    playHandCard(torpedoStack.uuid, ownHull.uuid);
+
+    expect(player.hand).toEqual([torpedoStack, tributeStack]);
+    expect(player.discardPile).toEqual([]);
+    expect(ownHull.cardStacks).not.toContain(torpedoStack);
+  });
+
+  test('rejects the play with a tribute outside the selectable options', () => {
+    playHandCard(torpedoStack.uuid, ownHull.uuid, [999]);
+
+    expect(player.hand).toEqual([torpedoStack, tributeStack]);
+    expect(player.discardPile).toEqual([]);
+    expect(ownHull.cardStacks).not.toContain(torpedoStack);
   });
 });
 
