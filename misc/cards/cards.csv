@@ -244,7 +244,7 @@
 "517";"tactic";"Diasporabewegung";"";"";"";"";"Information";"3";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
 "522";"equipment";"Railgun";"";"";"";"Ein aktuelles Fabrikat eines elektromagnetischen Beschleunigers nach Militärstandard, die Railgun, welche Stahlgeschosse entlang ihrer zwei parallelen Magnetbahnen im Inneren des Waffenlaufs auf extreme Geschwindigkeiten beschleunigt.";"";"2";"MSGDI";"";"-1";"";"";"";"";"";"";"";"";"";"";"2";"";"";"";"-2";"3";"5";"yes"
 "524";"tactic";"Prototypen Feldtest";"";"";"";"";"Wissenschaft";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
-"525";"tactic";"Heureka!";"";"";"";"";"Wissenschaft";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
+"525";"tactic";"Heureka!";"Mische all deine Handkarten in dein Deck. Dann ziehe 5 Karten.";"";"";"";"Wissenschaft";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
 "526";"tactic";"Forschungsexpedition";"";"";"";"";"Wissenschaft";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
 "528";"tactic";"Verräter an Bord";"";"";"";"";"Information";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"3";"";"";"";"";"0";"5";"yes"
 "529";"tactic";"Fake-News verbreiten";"";"";"";"";"Information";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
