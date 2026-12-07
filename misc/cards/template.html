@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: 'LM Mono Caps 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmmonocaps10-regular.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'LM Mono Light 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmmonolt10-regular.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'LM Mono Light 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmmonolt10-bold.otf') format('opentype');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'LM Sans 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmsans10-regular.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'LM Sans 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmsans10-bold.otf') format('opentype');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'LM Sans 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmsans10-oblique.otf') format('opentype');
+    font-weight: 400;
+    font-style: italic;
+  }
+  @font-face {
+    font-family: 'LM Sans 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmsans10-boldoblique.otf') format('opentype');
+    font-weight: 700;
+    font-style: italic;
+  }
+  @font-face {
+    font-family: 'LM Roman 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmroman10-italic.otf') format('opentype');
+    font-weight: 400;
+    font-style: italic;
+  }
+  @font-face {
+    font-family: 'LM Roman 10';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmroman10-bolditalic.otf') format('opentype');
+    font-weight: 700;
+    font-style: italic;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 822px;
+    height: 1122px;
+    overflow: hidden;
+    background: #000;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .card {
+    position: relative;
+    width: 822px;
+    height: 1122px;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 822px;
+    height: 1122px;
+    pointer-events: none;
+  }
+
+  .artwork {
+    position: absolute;
+    left: 70px;
+    top: 226px;
+    width: 681px;
+    height: 437px;
+    object-fit: cover;
+  }
+
+  .header-title {
+    position: absolute;
+    left: 167px;
+    top: 73px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    font-family: 'LM Mono Caps 10', monospace;
+    font-size: 50px;
+    line-height: 1;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .header-right-text {
+    position: absolute;
+    left: 694px;
+    top: 83px;
+    width: 34px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'LM Mono Caps 10', monospace;
+    font-size: 40px;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .module {
+    position: absolute;
+    top: 158px;
+    width: 106px;
+    height: 62px;
+  }
+
+  .module img.mod-bg,
+  .module img.mod-border {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .module img.mod-icon {
+    position: absolute;
+    left: 16px;
+    top: 10px;
+    width: 46px;
+    height: 44px;
+  }
+
+  .module .mod-value {
+    position: absolute;
+    left: 58px;
+    top: 13px;
+    width: 38px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'LM Mono Caps 10', monospace;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 1;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+
+  .textbox-content {
+    position: absolute;
+    left: 98px;
+    top: 726px;
+    width: 632px;
+    height: 274px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .textbox-symbols {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+    margin: auto 0;
+    padding: 8px 0;
+    pointer-events: none;
+  }
+
+  .textbox-symbol-item {
+    position: relative;
+    width: 112px;
+    height: 105px;
+    flex: 0 0 auto;
+  }
+
+  .textbox-symbol-item img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .textbox-rule {
+    font-family: 'LM Sans 10', sans-serif;
+    font-size: 28px;
+    line-height: 1.24;
+    color: #fff;
+  }
+
+  .textbox-rule .tags {
+    font-weight: 700;
+    font-style: italic;
+  }
+
+  .textbox-rule .effect {
+    font-weight: 700;
+    font-style: normal;
+  }
+
+  .textbox-rule .conditional-tags {
+    font-weight: 700;
+    font-style: italic;
+    margin-top: 8px;
+  }
+
+  .textbox-rule .tags + .effect {
+    margin-top: 8px;
+  }
+
+  .textbox-lore {
+    font-family: 'LM Sans 10', sans-serif;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.22;
+    color: #fff;
+    margin-top: auto;
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+
+  .textbox-lore.no-rule {
+    margin-top: auto;
+    margin-bottom: auto;
+    padding-top: 0;
+    padding-bottom: 14px;
+  }
+
+  .textbox-lore.no-rule.has-symbols {
+    margin-bottom: 0;
+    padding-bottom: 6px;
+  }
+
+  .inline-icon {
+    display: inline-block;
+    height: 1em;
+    width: auto;
+    vertical-align: -0.14em;
+    margin: 0 2px;
+  }
+
+  .textbox-tag-text {
+    position: absolute;
+    left: 250px;
+    top: 1017px;
+    width: 249px;
+    height: 39px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    font-family: 'LM Mono Caps 10', monospace;
+    font-size: 30px;
+    line-height: 1;
+    color: #119999;
+  }
+
+  .footer-language {
+    position: absolute;
+    left: 92px;
+    top: 1018px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    font-family: 'LM Mono Light 10', monospace;
+    font-size: 18px;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .footer-card-id {
+    position: absolute;
+    left: 164px;
+    top: 1018px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    font-family: 'LM Mono Light 10', monospace;
+    font-size: 18px;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .footer-illustration {
+    position: absolute;
+    left: 117px;
+    top: 1039px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    font-family: 'LM Mono Light 10', monospace;
+    font-size: 14px;
+    line-height: 1;
+    color: #fff;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div id="card" class="card"></div>
+  <script>
+    window.renderCard = function(data) {
+      const root = document.getElementById('card');
+      root.innerHTML = '';
+
+      const addLayer = (src) => {
+        const img = document.createElement('img');
+        img.className = 'layer';
+        img.src = src;
+        root.appendChild(img);
+        return img;
+      };
+
+      // 1. Backgrounds
+      addLayer(data.assetsBase + '/backgrounds/black_bg.png');
+      addLayer(data.assetsBase + '/backgrounds/' + data.background + '.png');
+      addLayer(data.assetsBase + '/backgrounds/background_grid.png');
+
+      // 2. Artwork + borders
+      const art = document.createElement('img');
+      art.className = 'artwork';
+      art.src = data.artworkSrc;
+      root.appendChild(art);
+
+      addLayer(data.assetsBase + '/image_border.png');
+      addLayer(data.assetsBase + '/card_border.png');
+
+      // 3. Rarity (1-5)
+      for (let i = 1; i <= 5; i++) {
+        const color = i <= data.rarity ? 'red' : 'blue';
+        addLayer(data.assetsBase + `/rarity/rarity${i}_${color}.png`);
+      }
+
+      // 4. Header left
+      addLayer(data.assetsBase + '/header/left_inner.png');
+      for (const side of ['top', 'right', 'left', 'bottom']) {
+        addLayer(data.assetsBase + `/header/left_outer_${side}_${data.corners[side]}.png`);
+      }
+      addLayer(data.assetsBase + `/header/left_icon_${data.type}.png`);
+
+      // 5. Header right (range)
+      if (data.showRange) {
+        addLayer(data.assetsBase + '/header/right_base.png');
+        const r = Math.min(Math.max(parseInt(data.range, 10) || 0, 0), 4);
+        for (let i = 1; i <= r; i++) {
+          addLayer(data.assetsBase + `/header/right_seg_${i}.png`);
+        }
+        const rt = document.createElement('div');
+        rt.className = 'header-right-text';
+        rt.textContent = data.range;
+        root.appendChild(rt);
+      }
+
+      // 6. Header title
+      addLayer(data.assetsBase + '/header/title_underline.png');
+      const titleEl = document.createElement('div');
+      titleEl.className = 'header-title';
+      titleEl.style.maxWidth = (data.showRange ? 494 : 594) + 'px';
+      titleEl.textContent = data.title;
+      root.appendChild(titleEl);
+
+      // Auto-shrink title font size if wider than box
+      let titleSize = 50;
+      titleEl.style.fontSize = titleSize + 'px';
+      while (titleEl.scrollWidth > (data.showRange ? 494 : 594) && titleSize > 26) {
+        titleSize -= 2;
+        titleEl.style.fontSize = titleSize + 'px';
+      }
+
+      // 7. Modules
+      const MODULE_X = [62, 160, 259, 358, 457, 555, 654];
+      for (const mod of data.modules) {
+        const m = document.createElement('div');
+        m.className = 'module';
+        m.style.left = MODULE_X[mod.slot] + 'px';
+
+        const bg = document.createElement('img');
+        bg.className = 'mod-bg';
+        bg.src = data.assetsBase + `/modules/color_${mod.color}.png`;
+        m.appendChild(bg);
+
+        const bd = document.createElement('img');
+        bd.className = 'mod-border';
+        bd.src = data.assetsBase + '/modules/border_light.png';
+        m.appendChild(bd);
+
+        const ic = document.createElement('img');
+        ic.className = 'mod-icon';
+        ic.src = data.assetsBase + `/modules/icons/${mod.icon}.png`;
+        m.appendChild(ic);
+
+        const val = document.createElement('div');
+        val.className = 'mod-value';
+        val.textContent = mod.value;
+        if (String(mod.value).length >= 3) {
+          val.style.fontSize = '21px';
+        }
+        m.appendChild(val);
+
+        root.appendChild(m);
+      }
+
+      // 8. Textbox frame
+      addLayer(data.assetsBase + '/textbox/textbox_bg.png');
+
+      // Hull schematic overlay (optional)
+      if (data.scheme) {
+        addLayer(data.assetsBase + `/schemes/${data.scheme}.png`);
+      }
+
+      // 9. Textbox rule + defense symbols + lore content
+      const tb = document.createElement('div');
+      tb.className = 'textbox-content';
+      tb.style.height = (data.discipline ? 268 : 280) + 'px';
+
+      const formatRichText = (text) => {
+        const escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return escaped
+          .replace(/\n/g, '<br/>')
+          .replace(/\{ICON:([a-z_]+)\}/g, (_, iconName) => {
+            return `<img class="inline-icon" src="${data.assetsBase}/inline_icons/${iconName}.png" alt="${iconName}"/>`;
+          });
+      };
+
+      const hasRule = Boolean(data.tagsHtml || data.effect || data.conditionalTags);
+      let ruleEl = null;
+      if (hasRule) {
+        ruleEl = document.createElement('div');
+        ruleEl.className = 'textbox-rule';
+        if (data.tagsHtml) {
+          const t = document.createElement('div');
+          t.className = 'tags';
+          t.innerHTML = formatRichText(data.tagsHtml);
+          ruleEl.appendChild(t);
+        }
+        if (data.effect) {
+          const e = document.createElement('div');
+          e.className = 'effect';
+          e.innerHTML = formatRichText(data.effect);
+          ruleEl.appendChild(e);
+        }
+        if (data.conditionalTags) {
+          const ct = document.createElement('div');
+          ct.className = 'conditional-tags';
+          ct.innerHTML = formatRichText(data.conditionalTags);
+          ruleEl.appendChild(ct);
+        }
+        tb.appendChild(ruleEl);
+      }
+
+      let symbolsWrap = null;
+      const hasSymbols = Boolean(data.defenseSymbols && data.defenseSymbols.count > 0);
+      if (hasSymbols) {
+        symbolsWrap = document.createElement('div');
+        symbolsWrap.className = 'textbox-symbols';
+        if (data.defenseSymbols.count === 3) {
+          symbolsWrap.style.gap = '28px';
+        }
+        const ringAsset = data.defenseSymbols.icon === 'armour' ? 'ring_red.png' : 'ring_teal.png';
+        for (let i = 0; i < data.defenseSymbols.count; i++) {
+          const item = document.createElement('div');
+          item.className = 'textbox-symbol-item';
+          const ring = document.createElement('img');
+          ring.src = data.assetsBase + `/symbols/${ringAsset}`;
+          const sym = document.createElement('img');
+          sym.src = data.assetsBase + `/symbols/${data.defenseSymbols.icon}.png`;
+          item.appendChild(ring);
+          item.appendChild(sym);
+          symbolsWrap.appendChild(item);
+        }
+        tb.appendChild(symbolsWrap);
+      }
+
+      let loreEl = null;
+      if (data.lore) {
+        loreEl = document.createElement('div');
+        loreEl.className =
+          'textbox-lore' + (hasRule ? '' : ' no-rule') + (hasSymbols ? ' has-symbols' : '');
+        loreEl.innerHTML = formatRichText(data.lore);
+        tb.appendChild(loreEl);
+      }
+
+      root.appendChild(tb);
+
+      // Fit textbox content cleanly above footer / discipline pill
+      const maxBottom = tb.clientHeight;
+      let ruleSize = 28;
+      let loreSize = 22;
+      let symbolScale = hasSymbols ? 1.0 : 0.65;
+      while (tb.scrollHeight > maxBottom && (ruleSize > 20 || loreSize > 16 || symbolScale > 0.65)) {
+        if (symbolsWrap && symbolScale > 0.65) {
+          symbolScale = Math.max(0.65, symbolScale - 0.08);
+          for (const item of symbolsWrap.querySelectorAll('.textbox-symbol-item')) {
+            item.style.width = Math.round(112 * symbolScale) + 'px';
+            item.style.height = Math.round(105 * symbolScale) + 'px';
+          }
+          if (tb.scrollHeight <= maxBottom) break;
+        }
+        if (ruleEl && ruleSize > 20) {
+          ruleSize -= 1;
+          ruleEl.style.fontSize = ruleSize + 'px';
+        }
+        if (loreEl && loreSize > 16) {
+          loreSize -= 1;
+          loreEl.style.fontSize = loreSize + 'px';
+        }
+      }
+
+      // 10. Discipline tag
+      if (data.discipline) {
+        addLayer(data.assetsBase + '/textbox/textbox_tag.png');
+        const dt = document.createElement('div');
+        dt.className = 'textbox-tag-text';
+        dt.textContent = data.discipline;
+        root.appendChild(dt);
+      }
+
+      // 11. Footer
+      const lang = document.createElement('div');
+      lang.className = 'footer-language';
+      lang.textContent = 'DE';
+      root.appendChild(lang);
+
+      addLayer(data.assetsBase + `/footer/edition_${data.edition}.png`);
+
+      const cidEl = document.createElement('div');
+      cidEl.className = 'footer-card-id';
+      cidEl.textContent = data.footerCardId;
+      root.appendChild(cidEl);
+
+      if (data.author) {
+        addLayer(data.assetsBase + '/footer/image_icon.png');
+        const auth = document.createElement('div');
+        auth.className = 'footer-illustration';
+        auth.textContent = data.author;
+        root.appendChild(auth);
+      }
+    };
+  </script>
+</body>
+</html>
