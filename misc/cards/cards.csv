@@ -249,7 +249,7 @@
 "528";"tactic";"Verräter an Bord";"";"";"";"";"Information";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"3";"";"";"";"";"0";"5";"yes"
 "529";"tactic";"Fake-News verbreiten";"";"";"";"";"Information";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
 "530";"tactic";"Pandemie";"";"";"";"";"Wissenschaft";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
-"531";"tactic";"Umbau ziviler Werften";"";"";"";"";"Militär";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
+"531";"tactic";"Umbau ziviler Werften";"";"";"";"""Wir haben unsere Werften nie zivil betrieben – nur unbewaffnet."" - Gouverneur K. Okafor, Titan-Kolonien";"Militär";"2";"C. Thomsen";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
 "532";"tactic";"Angriffsdrohnengeschwader";"";"";"";"";"Militär";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"";"";"";"-3";"1";"5";"yes"
 "533";"tactic";"Kamikaze-Drohnengeschwader";"";"";"";"";"Militär";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"8";"";"-4";"";"-4";"1";"5";"yes"
 "534";"tactic";"Feindliche Übernahme";"";"";"";"";"Wirtschaft";"2";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"";"5";"yes"
