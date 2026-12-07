@@ -13,6 +13,7 @@ import {
 import ActionPool from './action_pool';
 import Player from '../game_state/player';
 import TacticCard from './types/tactic_card';
+import { logger } from '../utils/logger';
 import { rules } from '../../shared/config/rules';
 
 export type CardRarity = 0 | 1 | 2 | 3 | 4 | 5;
@@ -117,6 +118,24 @@ export default abstract class Card {
    */
   protected repairAllDamage(target: CardStack) {
     this.repairDamage(target, target.damage);
+  }
+  /**
+   * Resolves a tribute paid with a hand card selected via optional parameters
+   * and passes the UUID of the selected card to the given action.
+   */
+  protected tributeHandCard(
+    player: Player,
+    optionalParameters: number[] | undefined,
+    action: (uuid: string) => void
+  ) {
+    const cardId = optionalParameters?.[0];
+    if (cardId === undefined) return;
+    const handCardUUID = player.hand.find(cs => cs.card.id == cardId)?.uuid;
+    if (handCardUUID) action(handCardUUID);
+    else this.warnTributeNotFound();
+  }
+  protected warnTributeNotFound() {
+    logger.warn(`No card found for optional parameter when playing card '${this.name}'`);
   }
   protected additionalCardWhenDrawing(player: Player, ...cardTypes: CardSubtype[]) {
     const relevantCardDrawn = this.getDrawnCards(player).some(c =>

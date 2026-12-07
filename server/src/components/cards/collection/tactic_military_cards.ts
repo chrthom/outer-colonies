@@ -315,7 +315,7 @@ export class Card532 extends TacticCard {
       TacticDiscipline.Military,
       {},
       {
-        range: 0,
+        range: 1,
         damage: 5,
         pointDefense: 0,
         shield: 0,
@@ -327,7 +327,7 @@ export class Card532 extends TacticCard {
     this.attackByTactic(player, target);
   }
   getValidTargets(player: Player): CardStack[] {
-    return player.match.battle.ships[player.match.waitingPlayerNo];
+    return player.match.battle.range == 1 ? player.match.battle.ships[player.match.waitingPlayerNo] : [];
   }
   protected override get interventionType(): InterventionType | undefined {
     return InterventionType.BattleRoundStart;
@@ -343,7 +343,7 @@ export class Card533 extends TacticCard {
       TacticDiscipline.Military,
       {},
       {
-        range: 0,
+        range: 1,
         damage: 8,
         pointDefense: -4,
         shield: 0,
@@ -355,7 +355,7 @@ export class Card533 extends TacticCard {
     this.attackByTactic(player, target);
   }
   getValidTargets(player: Player): CardStack[] {
-    return player.match.battle.ships[player.match.waitingPlayerNo];
+    return player.match.battle.range == 1 ? player.match.battle.ships[player.match.waitingPlayerNo] : [];
   }
   protected override get interventionType(): InterventionType | undefined {
     return InterventionType.BattleRoundStart;
