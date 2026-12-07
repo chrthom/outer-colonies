@@ -42,7 +42,7 @@ function makeChainableStub(): any {
   return stub;
 }
 
-function makeScene(created: { text: any[]; keys: any[] }): any {
+function makeScene(created: { text: any[] }): any {
   const createStub = (list: any[]) => () => {
     const stub = makeChainableStub();
     list.push(stub);
@@ -72,7 +72,7 @@ function makeScene(created: { text: any[]; keys: any[] }): any {
     },
     input: {
       keyboard: {
-        addKey: jasmine.createSpy('addKey').and.callFake(createStub(created.keys)),
+        addKey: jasmine.createSpy('addKey').and.callFake(createStub([])),
         removeKey: jasmine.createSpy('removeKey')
       }
     },
@@ -104,12 +104,10 @@ describe('OptionPicker', () => {
   let picker: OptionPicker;
   let overlayStub: any;
   let textStubs: any[];
-  let keyStubs: any[];
 
   beforeEach(() => {
     textStubs = [];
-    keyStubs = [];
-    scene = makeScene({ text: textStubs, keys: keyStubs });
+    scene = makeScene({ text: textStubs });
     picker = new OptionPicker(scene, handUUID, targetUUID, [101, 102, 103], 2);
     overlayStub = scene.add.rectangle.calls.mostRecent().returnValue;
   });
@@ -143,13 +141,13 @@ describe('OptionPicker', () => {
       scene.interaction.activeCards.hand = undefined; // e.g. cleared by an interleaved state
       scene.interaction.toggleOptionPickerSelection(0);
       scene.interaction.toggleOptionPickerSelection(2);
-      (picker as any).confirm();
+      picker.confirm();
       expect(scene.socket.emitHandcard).toHaveBeenCalledWith(handUUID, targetUUID, [101, 103]);
     });
 
     it('emits nothing unless all options are selected', () => {
       scene.interaction.toggleOptionPickerSelection(1);
-      (picker as any).confirm();
+      picker.confirm();
       expect(scene.socket.emitHandcard).not.toHaveBeenCalled();
       expect(scene.obj.optionPicker).toBe(picker);
     });
@@ -157,7 +155,7 @@ describe('OptionPicker', () => {
     it('destroys the picker and clears the pending reference', () => {
       scene.interaction.toggleOptionPickerSelection(0);
       scene.interaction.toggleOptionPickerSelection(1);
-      (picker as any).confirm();
+      picker.confirm();
       expect(scene.obj.optionPicker).toBeUndefined();
     });
 
@@ -193,10 +191,9 @@ describe('OptionPicker', () => {
       expect(scene.socket.emitHandcard).not.toHaveBeenCalled();
     });
 
-    it('is triggered by pressing Escape', () => {
-      keyStubs[0].handlers['down']();
-      expect(scene.obj.optionPicker).toBeUndefined();
-      expect(scene.socket.emitHandcard).not.toHaveBeenCalled();
+    it('does not register its own key bindings, so Escape and Space stay context-aware and globally bound', () => {
+      expect(scene.input.keyboard.addKey).not.toHaveBeenCalled();
+      expect(scene.obj.optionPicker).toBe(picker);
     });
 
     it('is triggered by right-clicking the overlay', () => {
@@ -230,9 +227,9 @@ describe('OptionPicker', () => {
   });
 
   describe('destroy', () => {
-    it('removes the Escape key binding', () => {
+    it('clears the pending option picker reference on the scene', () => {
       picker.destroy();
-      expect(scene.input.keyboard.removeKey).toHaveBeenCalledWith(keyStubs[0], true, true);
+      expect(scene.obj.optionPicker).toBeUndefined();
     });
   });
 });

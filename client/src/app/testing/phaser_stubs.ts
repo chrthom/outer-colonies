@@ -224,6 +224,45 @@ export function makeInputStub(): InputStub {
   return { keyboard: undefined };
 }
 
+/** Stub of a `Phaser.Input.Keyboard.Key` that records its event handlers. */
+export interface KeyStub {
+  on: jasmine.Spy;
+  /** Handlers registered via `on`, keyed by event name. */
+  handlers: Record<string, Array<() => void>>;
+}
+
+/** Creates a keyboard key stub whose `on` spy records callbacks per event. */
+export function makeKeyStub(): KeyStub {
+  const handlers: Record<string, Array<() => void>> = {};
+  return {
+    handlers,
+    on: jasmine.createSpy('key.on').and.callFake((event: string, callback: () => void) => {
+      if (!handlers[event]) handlers[event] = [];
+      handlers[event].push(callback);
+    })
+  };
+}
+
+/** Stub of the `scene.input.keyboard` plugin. */
+export interface KeyboardStub {
+  addKey: jasmine.Spy;
+  /** Keys created by `addKey`, in creation order. */
+  keys: KeyStub[];
+}
+
+/** Creates a keyboard plugin stub that hands out fresh key stubs from `addKey`. */
+export function makeKeyboardStub(): KeyboardStub {
+  const keys: KeyStub[] = [];
+  return {
+    keys,
+    addKey: jasmine.createSpy('keyboard.addKey').and.callFake(() => {
+      const key = makeKeyStub();
+      keys.push(key);
+      return key;
+    })
+  };
+}
+
 /** Stub of the `scene.load` loader. */
 export interface LoadStub {
   on: jasmine.Spy;

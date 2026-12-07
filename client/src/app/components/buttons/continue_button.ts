@@ -71,7 +71,10 @@ export default class ContinueButton {
     );
     this.scene.input.keyboard
       ?.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, true)
-      .on('down', () => this.onClickAction());
+      .on('down', () => this.handleSpaceKey());
+    this.scene.input.keyboard
+      ?.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, true)
+      .on('down', () => this.scene.interaction.handleEscapeKey());
     this.waitState();
   }
 
@@ -93,6 +96,23 @@ export default class ContinueButton {
           }
         : undefined
     );
+  }
+
+  // Space is context-aware: an open option picker, a maximized tactic card or an
+  // active card/weapon selection consumes the key press before the continue
+  // button action runs, so Space never accidentally ends a phase mid-selection.
+  private handleSpaceKey() {
+    const optionPicker = this.scene.obj.optionPicker;
+    if (optionPicker) {
+      optionPicker.confirm();
+      return;
+    }
+    if (this.scene.maximizedTacticCard) {
+      this.scene.discardMaximizedTacticCard();
+      return;
+    }
+    if (this.scene.interaction.handleSpaceKey()) return;
+    this.onClickAction();
   }
 
   private createButtonImage(name: string) {
