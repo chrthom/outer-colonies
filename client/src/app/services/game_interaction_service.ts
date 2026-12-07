@@ -277,6 +277,56 @@ export class GameInteractionService implements OnDestroy {
   }
 
   /**
+   * Handles a context-aware Space key press for active card selections: plays
+   * the selected hand card on its only valid target, or attacks the only
+   * opponent ship with the selected weapon. With zero or multiple valid
+   * targets nothing is emitted, so the key press never falls through to the
+   * continue button while a selection is active.
+   *
+   * @returns `true` if an active selection consumed the key press.
+   */
+  handleSpaceKey(): boolean {
+    const state = this.gameSession.state;
+    if (!state.playerPendingAction) return false;
+    if (this.activeCards.hand) {
+      const handCard = state.player.hand.find(c => c.uuid == this.activeCards.hand);
+      if (handCard?.validTargets.length == 1) {
+        this.clickCardStack(handCard.validTargets[0]);
+      }
+      return true;
+    }
+    if (this.activeCards.stackUUID && this.activeCards.cardUUID) {
+      if (state.battle.opponentShipIds.length == 1) {
+        this.clickCardStack(state.battle.opponentShipIds[0]);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Handles the Escape key press: closes a pending option picker, otherwise
+   * un-selects the active hand card or weapon and clears the planned battle
+   * and interception ship selections, then refreshes the view.
+   */
+  handleEscapeKey(): void {
+    if (this.pendingOptionPicker) {
+      this.cancelOptionPicker();
+      return;
+    }
+    const hasSelection =
+      !!this.activeCards.hand ||
+      !!this.activeCards.stackUUID ||
+      this.plannedBattle.shipIds.length > 0 ||
+      this.interceptShipIds.length > 0;
+    if (!hasSelection) return;
+    this.activeCards = {};
+    this.plannedBattle.shipIds = [];
+    this.interceptShipIds = [];
+    this.viewChangedSubject.next();
+  }
+
+  /**
    * Emits a card retraction intent for the given stack and member card.
    */
   retractCard(stackUUID: string, cardUUID: string): void {
