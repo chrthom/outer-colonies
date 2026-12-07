@@ -44,8 +44,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_REPO: ${{ github.repository }}
-      MAX_TURNS: '400'
-      MAX_TOKENS: '4000000'
+      MAX_TURNS: '300'
+      MAX_TOKENS: '10000000'
       TIME_LIMIT_SEC: '3600'
       TIME_LIMIT_MIN: '60'
       VIBE_VERSION: '3.1.5'

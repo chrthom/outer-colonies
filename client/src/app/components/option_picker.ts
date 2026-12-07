@@ -19,7 +19,6 @@ export default class OptionPicker {
   private cancelButton: Phaser.GameObjects.Text;
   private nextPageButton: Phaser.GameObjects.Triangle;
   private previousPageButton: Phaser.GameObjects.Triangle;
-  private escapeKey?: Phaser.Input.Keyboard.Key;
   private destroyed = false;
   private synced = false;
   private readonly uiConfig = layoutConfig.game.ui.optionPicker;
@@ -152,8 +151,8 @@ export default class OptionPicker {
       .on('pointerover', () => this.confirmButton.setColor(designConfig.color.warn))
       .on('pointerout', () => this.confirmButton.setColor(designConfig.color.player));
 
-    this.escapeKey = this.scene.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, true);
-    this.escapeKey?.on('down', () => this.cancel());
+    // Escape and Space are handled by the global keyboard bindings in
+    // ContinueButton so they stay context-aware while the picker is open.
     this.scene.obj.optionPicker = this;
     if (!this.scene.interaction.pendingOptionPicker) {
       // Calling openOptionPicker synchronously triggers Game.syncOptionPicker() -> sync() when bound.
@@ -185,8 +184,6 @@ export default class OptionPicker {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
-    if (this.escapeKey) this.scene.input.keyboard?.removeKey(this.escapeKey, true, true);
-    this.escapeKey = undefined;
     [
       this.backgroundOverlay,
       this.text,
@@ -237,7 +234,12 @@ export default class OptionPicker {
     });
   }
 
-  private confirm() {
+  /**
+   * Confirms the option selection like the OK button: emits the pending hand
+   * card intent when all required options are selected and destroys the
+   * picker, otherwise does nothing.
+   */
+  confirm(): void {
     if (this.scene.interaction.confirmOptionPicker()) {
       this.destroy();
     }
