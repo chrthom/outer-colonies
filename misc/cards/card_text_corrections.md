@@ -171,7 +171,7 @@ This file tracks manual text corrections made during the ICON placeholder review
 | 533 | effect | Führe diesen Angriff auf Reichweite 1 auf ein am Gefecht beteiligten Schiff aus. | Führe diesen Angriff auf ein am Gefecht beteiligtes Schiff aus. | Same as 532: CSV follows code (range 0) |
 | 554 | tags |  | Einmalige Verwendung | Plain EquipmentCard = single use per battle, like all other torpedoes (per balancing.md) |
 | 555 | tags |  | Einmalige Verwendung Tribut 1 | Single-use per battle plus printed tribute cost (cf. 210); note: code (Card555) requires selecting a hand card but does not consume it - code gap, text follows the printed design |
-| 526 | tags |  | Tribut 1 Aktion ( {ICON:tactic} Wissenschaft) | Printed "Tribut 1 Aktion (Wissenschaft)"; same code gap as 555: Card526 requires hand card selection but does not consume it |
+| 526 | tags |  | Tribut 1 Aktion ( {ICON:tactic} Wissenschaft) | Printed "Tribut 1 Aktion (Wissenschaft)"; both components are implemented: 'Tribut 1' is the hand card selection (same code gap as 555: Card526 requires it but does not consume it), 'Aktion (Wissenschaft)' is the granted one-time Science action (actionPool.push in Card526.onEnterGame, cf. 141/142/208) (clarified in dev-loop review of #1000) |
 | 560 | tags |  | Planetar | CardPowerPlant (Card560) is only attachable to colony; matches Kraftwerk convention of editions 1-4 and printed card |
 | 522 | damage_abm; damage_shield | (empty) | 0; 0 | Explicit zero backfill for complete attack rows (consistency standard of 501/555, #996) |
 | 504 | damage_abm; damage_shield | (empty) | 0; 0 | Explicit zero backfill (#996) |
@@ -180,4 +180,9 @@ This file tracks manual text corrections made during the ICON placeholder review
 | 533 | damage_shield | (empty) | 0 | Explicit zero backfill (#996) |
 | 537 | damage_shield | (empty) | 0 | Explicit zero backfill (#996) |
 | 554 | damage_shield | (empty) | 0 | Explicit zero backfill (#996) |
+| 501 | effect | Diese Karte führt einen einzelnen Angriff auf eine gegnerische Kolonie aus. | Führe diesen Angriff auf eine gegnerische Kolonie aus. | Aligned with the attack tactic phrasing convention of 214/417/419 (dev-loop review of #1000) |
+| 504 | effect | Diese Karte führt einen einzelnen Angriff auf ein gegnerisches Schiff in der orbitalen Zone mit 0 {ICON:speed} aus. | Führe diesen Angriff auf ein gegnerisches Schiff in der orbitalen Zone mit 0 {ICON:speed} aus. | Aligned with the attack tactic phrasing convention of 214/417/419 (dev-loop review of #1000) |
+| 528 | effect | Führe diesen Angriff auf ein beliebiges Schiff aus. | Führe diesen Angriff auf ein am Gefecht beteiligtes Schiff aus. | CSV follows code (Card528 targets only the opponent's ships participating in the battle, same target set as 532/533, cf. 417/419; 'beliebiges Schiff' would imply non-participating or own ships) (dev-loop review of #1000) |
+| 529 | lore | bis die Wahrheit niemandem mehr interessiert | bis die Wahrheit niemanden mehr interessiert | Grammar fix: 'interessieren' takes accusative (dev-loop review of #1000) |
+| 530 | effect | Alle Spieler legen 4 zufällige Karten ab. | Alle Spieler legen 4 zufällige Karten von ihrer Hand ab. | Names the pile; code (Card530) discards from the hand, cf. 550 (dev-loop review of #1000) |
 | 545/558/559/561 | effect |  |  | Left empty intentionally: pure stat cards without on-enter/durability behaviour (convention of editions 1-4, e.g. 141/236/316/337/346/429/443); 522/537/554/555 weapon equipment likewise (Ed5 text backfill, #996) |
