@@ -110,6 +110,7 @@ export class GameInteractionService implements OnDestroy {
   private readonly pendingOptionPickerSubject = new BehaviorSubject<PendingOptionPickerState | undefined>(
     undefined
   );
+  private discardMaximizedTacticCardHandler?: () => boolean;
 
   /** Emits whenever local interaction state changes and the view should refresh. */
   readonly viewChanged$: Observable<void> = this.viewChangedSubject.asObservable();
@@ -314,6 +315,78 @@ export class GameInteractionService implements OnDestroy {
       }
     }
     this.viewChangedSubject.next();
+  }
+
+  /**
+   * Handles a context-aware Space key press for active card selections: plays
+   * the selected hand card on its only valid target, or attacks the only
+   * opponent ship with the selected weapon. With zero or multiple valid
+   * targets nothing is emitted, so the key press never falls through to the
+   * continue button while a selection is active.
+   *
+   * @returns `true` if an active selection consumed the key press.
+   */
+  handleSpaceKey(): boolean {
+    const state = this.gameSession.state;
+    if (!state.playerPendingAction) return false;
+    if (this.activeCards.hand) {
+      const handCard = state.player.hand.find(c => c.uuid == this.activeCards.hand);
+      if (handCard?.validTargets.length == 1) {
+        this.clickCardStack(handCard.validTargets[0]);
+      }
+      return true;
+    }
+    if (this.activeCards.stackUUID && this.activeCards.cardUUID) {
+      if (state.battle.opponentShipIds.length == 1) {
+        this.clickCardStack(state.battle.opponentShipIds[0]);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Handles the Escape key press: closes a pending option picker, otherwise
+   * un-selects the active hand card or weapon and clears the planned battle
+   * and interception ship selections, then refreshes the view.
+   */
+  handleEscapeKey(): void {
+    if (this.pendingOptionPicker) {
+      this.cancelOptionPicker();
+      return;
+    }
+    const hasSelection =
+      !!this.activeCards.hand ||
+      !!this.activeCards.stackUUID ||
+      this.plannedBattle.shipIds.length > 0 ||
+      this.interceptShipIds.length > 0;
+    if (!hasSelection) return;
+    this.activeCards = {};
+    this.plannedBattle.shipIds = [];
+    this.interceptShipIds = [];
+    this.viewChangedSubject.next();
+  }
+
+  /**
+   * Closes the maximized tactic card preview when one is open. The preview is
+   * owned by the Phaser game scene, so the scene registers its close handler
+   * on startup; without a registered handler this is a no-op returning
+   * `false`.
+   *
+   * @returns `true` if a maximized tactic card was open and has been closed.
+   */
+  discardMaximizedTacticCard(): boolean {
+    return this.discardMaximizedTacticCardHandler?.() ?? false;
+  }
+
+  /**
+   * Registers the game scene handler that closes the scene-owned maximized
+   * tactic card preview, so Angular keyboard handling can close it.
+   *
+   * @param handler Returns `true` when a maximized tactic card was open.
+   */
+  registerDiscardMaximizedTacticCardHandler(handler: () => boolean): void {
+    this.discardMaximizedTacticCardHandler = handler;
   }
 
   /**

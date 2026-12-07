@@ -223,6 +223,27 @@ describe('Game scene - board adapter & lifecycle', () => {
     expect(game.connectionLost).toBeFalse();
     expect(handles.assetPreloader.registerPhaserTextures).not.toHaveBeenCalled();
   });
+
+  it('clears the pending option picker when Escape cancels the pending selection', () => {
+    handles.interaction.openOptionPicker('hand-1', 'stack-1', [101], 1);
+    expect(handles.interaction.pendingOptionPicker).toBeDefined();
+
+    handles.interaction.handleEscapeKey();
+
+    expect(handles.interaction.pendingOptionPicker).toBeUndefined();
+  });
+
+  it('discards a maximized tactic card through the interaction keyboard bridge', () => {
+    game.init({ gameParams: { preloadCardIds: [] } });
+    expect(handles.interaction.discardMaximizedTacticCard()).toBeFalse();
+
+    const discard = jasmine.createSpy('discard');
+    (game as unknown as { maximizedTacticCard?: { discard: jasmine.Spy } }).maximizedTacticCard = { discard };
+
+    expect(handles.interaction.discardMaximizedTacticCard()).toBeTrue();
+    expect(discard).toHaveBeenCalled();
+    expect((game as unknown as { maximizedTacticCard?: unknown }).maximizedTacticCard).toBeUndefined();
+  });
 });
 
 describe('Game scene - getCardMovementEvent', () => {

@@ -5,7 +5,7 @@ import CardStack, { RootCardStack } from '../card_stack';
 import { CardProfileConfig } from '../card_profile';
 import Match from '../../game_state/match';
 import Player from '../../game_state/player';
-import { Card437 } from './tactic_economy_cards';
+import { Card222, Card437 } from './tactic_economy_cards';
 
 class MockCard extends Card {
   constructor(id: number, type: CardType = CardType.Hull, profile: CardProfileConfig = {}) {
@@ -123,6 +123,84 @@ describe('Card437 Kopfgeld', () => {
       expect(opponent.discardPile).not.toContain(card);
       expect(opponent.hand.map(cs => cs.card)).toContain(opponentShip.card);
       expect(player.hand).toHaveLength(0);
+    });
+  });
+});
+
+describe('Card222 Wracks plündern', () => {
+  let match: Match;
+  let player: Player;
+  let card: Card222;
+  let hullCard1: Card;
+  let hullCard2: Card;
+  let equipmentCard: Card;
+
+  beforeEach(() => {
+    match = createMatch();
+    player = match.players[0];
+    card = new Card222();
+    hullCard1 = new MockCard(201);
+    hullCard2 = new MockCard(202);
+    equipmentCard = new MockCard(203, CardType.Equipment);
+    player.discardPile = [hullCard1, equipmentCard, hullCard2];
+    player.deck = [new MockCard(1), new MockCard(2), new MockCard(3)];
+  });
+
+  describe('onEnterGame', () => {
+    test('restores the selected hull cards from the discard pile into the deck', () => {
+      // Stub the shuffle so the draw deterministically takes the top deck card
+      // and both restored cards stay observable in the deck
+      jest.spyOn(player, 'shuffleDeck').mockImplementation(() => {});
+
+      card.onEnterGame(player, player.colonyCardStack, player.colonyCardStack, [hullCard1.id, hullCard2.id]);
+
+      expect(player.deck).toContain(hullCard1);
+      expect(player.deck).toContain(hullCard2);
+      expect(player.discardPile).toEqual([equipmentCard]);
+    });
+
+    test('draws exactly one card after the selected cards were shuffled into the deck', () => {
+      const handSizeBefore = player.hand.length;
+
+      card.onEnterGame(player, player.colonyCardStack, player.colonyCardStack, [hullCard1.id, hullCard2.id]);
+
+      expect(player.hand).toHaveLength(handSizeBefore + 1);
+      expect(player.deck).toHaveLength(4); // 3 deck cards + 2 restored - 1 drawn
+    });
+
+    test('still draws a card when no cards were selected', () => {
+      const handSizeBefore = player.hand.length;
+
+      card.onEnterGame(player, player.colonyCardStack, player.colonyCardStack, undefined);
+
+      expect(player.hand).toHaveLength(handSizeBefore + 1);
+      expect(player.deck).toHaveLength(2);
+      expect(player.discardPile).toHaveLength(3);
+    });
+  });
+
+  describe('getValidTargets', () => {
+    test('returns only the colony card stack if the discard pile contains a hull card', () => {
+      expect(card.getValidTargets(player)).toEqual([player.colonyCardStack]);
+    });
+
+    test('returns no targets if the discard pile contains no hull card', () => {
+      player.discardPile = [equipmentCard];
+
+      expect(card.getValidTargets(player)).toEqual([]);
+    });
+  });
+
+  describe('onEnterGameSelectableCardOptions', () => {
+    test('offers only the hull cards of the discard pile', () => {
+      expect(card.onEnterGameSelectableCardOptions(player)).toEqual([hullCard1.id, hullCard2.id]);
+    });
+
+    test('allows up to 3 selected hull cards', () => {
+      const hullCard3 = new MockCard(204);
+      player.discardPile = [hullCard1, hullCard2, hullCard3, equipmentCard];
+
+      expect(card.onEnterGameNumberOfSelectableCardOptions(player)).toBe(3);
     });
   });
 });

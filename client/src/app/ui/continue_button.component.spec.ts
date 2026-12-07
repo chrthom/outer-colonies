@@ -16,6 +16,7 @@ class MockSocketService {
   disableReconnection = jasmine.createSpy('disableReconnection');
   disconnect = jasmine.createSpy('disconnect');
   emitReady = jasmine.createSpy('emitReady');
+  emitHandcard = jasmine.createSpy('emitHandcard');
 }
 
 describe('ContinueButtonComponent', () => {
@@ -135,7 +136,10 @@ describe('ContinueButtonComponent', () => {
     sub.unsubscribe();
   });
 
-  it('triggers continueAction on window Spacebar when enabled and no option picker is open', () => {
+  const dispatchSpace = () =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', cancelable: true }));
+
+  it('triggers continueAction on window Spacebar when enabled and no other context consumes the key', () => {
     session.applyState({
       ...emptyClientState,
       playerPendingAction: true,
@@ -145,11 +149,83 @@ describe('ContinueButtonComponent', () => {
     const fixture = TestBed.createComponent(ContinueButtonComponent);
     fixture.detectChanges();
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', cancelable: true }));
+    dispatchSpace();
+    expect(socket.emitReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms an open option picker on Space instead of continuing the phase', () => {
+    session.applyState({
+      ...emptyClientState,
+      playerPendingAction: true,
+      playerIsActive: true,
+      turnPhase: TurnPhase.Build
+    });
+    const fixture = TestBed.createComponent(ContinueButtonComponent);
+    fixture.detectChanges();
+    dispatchSpace();
     expect(socket.emitReady).toHaveBeenCalledTimes(1);
 
     interaction.openOptionPicker('h1', 't1', [101], 1);
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', cancelable: true }));
+    dispatchSpace();
     expect(socket.emitReady).toHaveBeenCalledTimes(1);
+    expect(socket.emitHandcard).not.toHaveBeenCalled();
+    expect(interaction.pendingOptionPicker).toBeDefined();
+
+    interaction.toggleOptionPickerSelection(0);
+    dispatchSpace();
+    expect(socket.emitHandcard).toHaveBeenCalledWith('h1', 't1', [101]);
+    expect(interaction.pendingOptionPicker).toBeUndefined();
+    expect(socket.emitReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes a maximized tactic card on Space before falling back to the continue action', () => {
+    session.applyState({
+      ...emptyClientState,
+      playerPendingAction: true,
+      playerIsActive: true,
+      turnPhase: TurnPhase.Build
+    });
+    const fixture = TestBed.createComponent(ContinueButtonComponent);
+    fixture.detectChanges();
+    let discardRequests = 0;
+    interaction.registerDiscardMaximizedTacticCardHandler(() => {
+      discardRequests++;
+      return true;
+    });
+
+    dispatchSpace();
+    expect(discardRequests).toBe(1);
+    expect(socket.emitReady).not.toHaveBeenCalled();
+  });
+
+  it('consumes Space while a card or weapon selection is active instead of continuing', () => {
+    session.applyState({
+      ...emptyClientState,
+      playerPendingAction: true,
+      playerIsActive: true,
+      turnPhase: TurnPhase.Build
+    });
+    const fixture = TestBed.createComponent(ContinueButtonComponent);
+    fixture.detectChanges();
+    spyOn(interaction, 'handleSpaceKey').and.returnValue(true);
+
+    dispatchSpace();
+    expect(socket.emitReady).not.toHaveBeenCalled();
+  });
+
+  it('closes a pending option picker on Escape without emitting anything', () => {
+    const fixture = TestBed.createComponent(ContinueButtonComponent);
+    fixture.detectChanges();
+    interaction.openOptionPicker('h1', 't1', [101], 1);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+
+    expect(interaction.pendingOptionPicker).toBeUndefined();
+    expect(socket.emitHandcard).not.toHaveBeenCalled();
+    expect(socket.emitReady).not.toHaveBeenCalled();
+
+    interaction.activeCards.hand = 'h2';
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(interaction.activeCards.hand).toBeUndefined();
   });
 });

@@ -78,6 +78,11 @@ export default class Game extends Phaser.Scene {
     this.maximizedTacticCard = undefined;
     this.session.initMatch(data.gameParams);
     this.interaction.reset();
+    this.interaction.registerDiscardMaximizedTacticCardHandler(() => {
+      if (!this.maximizedTacticCard) return false;
+      this.discardMaximizedTacticCard();
+      return true;
+    });
   }
 
   create() {

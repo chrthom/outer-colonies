@@ -46,16 +46,39 @@ export class ContinueButtonComponent implements OnDestroy {
     this.interaction.setContinueHover(false);
   }
 
-  /** Triggers the continue action on Space when no modal or other interactive control owns focus. */
+  /**
+   * Space is context-aware: an open option picker, a maximized tactic card or
+   * an active card/weapon selection consumes the key press before the continue
+   * action runs, so Space never accidentally ends a phase mid-selection.
+   * Escape closes a pending option picker, un-selects an active hand card or
+   * weapon and clears planned battle and interception ship selections.
+   */
   @HostListener('window:keydown', ['$event'])
   onWindowKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.interaction.handleEscapeKey();
+      return;
+    }
     if (event.code !== 'Space' && event.key !== ' ') return;
-    if (event.repeat || this.interaction.pendingOptionPicker) return;
+    if (event.repeat) return;
     const target = event.target;
     if (
       target instanceof HTMLElement &&
       ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
     ) {
+      return;
+    }
+    if (this.interaction.pendingOptionPicker) {
+      event.preventDefault();
+      this.interaction.confirmOptionPicker();
+      return;
+    }
+    if (this.interaction.discardMaximizedTacticCard()) {
+      event.preventDefault();
+      return;
+    }
+    if (this.interaction.handleSpaceKey()) {
+      event.preventDefault();
       return;
     }
     if (!this.interaction.getContinueButtonState().enabled) return;
