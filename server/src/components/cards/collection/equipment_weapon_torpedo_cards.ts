@@ -220,7 +220,7 @@ export class Card554 extends EquipmentCard {
       {
         range: 2,
         damage: 9,
-        pointDefense: -4,
+        pointDefense: -3,
         shield: 0,
         armour: -4
       }
@@ -240,7 +240,7 @@ export class Card555 extends EquipmentCard {
       {
         range: 2,
         damage: 8,
-        pointDefense: -2,
+        pointDefense: -4,
         shield: -2,
         armour: -2
       }
