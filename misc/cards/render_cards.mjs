@@ -11,12 +11,9 @@ const TEMPLATE_PATH = path.join(__dirname, 'template.html');
 const REMOTE_ASSETS_URL = 'https://assets.outercolonies.de/card_assets';
 const REMOTE_ARTWORK_URL = 'https://assets.outercolonies.de/card_artworks';
 const LOCAL_ASSETS_DIR = path.join(__dirname, 'assets');
-const LOCAL_ARTWORK_DIR = path.join(__dirname, 'artwork');
 
 const DEFAULT_ASSETS =
   process.env.OC_CARDS_ASSETS || (fs.existsSync(LOCAL_ASSETS_DIR) ? LOCAL_ASSETS_DIR : REMOTE_ASSETS_URL);
-const DEFAULT_ARTWORK =
-  process.env.OC_CARDS_ARTWORK || (fs.existsSync(LOCAL_ARTWORK_DIR) ? LOCAL_ARTWORK_DIR : REMOTE_ARTWORK_URL);
 const DEFAULT_OUT_DIR = path.join(__dirname, 'out');
 
 const CORNER_PATTERNS = {
@@ -24,7 +21,9 @@ const CORNER_PATTERNS = {
   equipment: { top: 'blue', right: 'red', left: 'blue', bottom: 'blue' },
   infrastructure: { top: 'blue', right: 'blue', left: 'blue', bottom: 'red' },
   hull: { top: 'blue', right: 'blue', left: 'red', bottom: 'blue' },
-  orb: { top: 'red', right: 'red', left: 'red', bottom: 'red' }
+  orb: { top: 'red', right: 'red', left: 'red', bottom: 'red' },
+  // Colony cards share the orb design (background, corners, header icon)
+  colony: { top: 'red', right: 'red', left: 'red', bottom: 'red' }
 };
 
 const DISCIPLINE_BG = {
@@ -160,6 +159,7 @@ function deriveBackground(row) {
   switch (row.type) {
     case 'hull':
       return 'hull';
+    case 'colony':
     case 'orb':
       return 'orb';
     case 'tactic':
@@ -200,6 +200,7 @@ function buildModules(row) {
     const num = Number(raw);
     if (
       raw === 'X' ||
+      raw === '∞' ||
       (!Number.isNaN(num) && (num > 0 || (num === 0 && (col === 'energy' || col === 'speed' || col === 'hp'))))
     ) {
       blue.push({ color: 'blue', icon, value: raw });
@@ -322,7 +323,6 @@ function parseArgs(argv) {
     ids: null,
     outDir: DEFAULT_OUT_DIR,
     assets: DEFAULT_ASSETS,
-    artwork: DEFAULT_ARTWORK,
     thumbnails: true,
     withSchemes: false
   };
@@ -336,8 +336,6 @@ function parseArgs(argv) {
       opts.outDir = path.resolve(argv[++i]);
     } else if (arg === '--assets' && argv[i + 1]) {
       opts.assets = argv[++i];
-    } else if (arg === '--artwork' && argv[i + 1]) {
-      opts.artwork = argv[++i];
     } else if (arg === '--no-thumbs') {
       opts.thumbnails = false;
     } else if (arg === '--with-schemes') {
@@ -354,6 +352,8 @@ async function main() {
 
   const editionTotals = {};
   for (const r of allRows) {
+    // Colony cards are excluded from the edition total shown in the footer
+    if (r.type === 'colony') continue;
     editionTotals[r.edition] = (editionTotals[r.edition] ?? 0) + 1;
   }
 
@@ -403,7 +403,8 @@ async function main() {
       'italic 50px "LM Sans 10"',
       'bold italic 50px "LM Sans 10"',
       'italic 50px "LM Roman 10"',
-      'bold italic 50px "LM Roman 10"'
+      'bold italic 50px "LM Roman 10"',
+      '50px "LM Math"'
     ];
     const missingFonts = await page.evaluate(async specs => {
       await Promise.allSettled(specs.map(spec => document.fonts.load(spec)));
@@ -417,20 +418,11 @@ async function main() {
     }
 
     const assetsBase = toBaseUrl(opts.assets);
-    const artworkIsRemote = isHttpUrl(opts.artwork);
-    const artworkBase = toBaseUrl(opts.artwork);
+    const artworkBase = REMOTE_ARTWORK_URL;
     let rendered = 0;
     const failedCards = [];
 
     for (const row of targetRows) {
-      if (!artworkIsRemote) {
-        const artPath = path.join(opts.artwork, `${row.id}.png`);
-        if (!fs.existsSync(artPath)) {
-          console.warn(`WARN: Missing artwork for card ${row.id} (${row.title}), skipping`);
-          continue;
-        }
-      }
-
       const cardNum = String(Number(row.id) % 100).padStart(2, '0');
       const totalNum = String(editionTotals[row.edition]).padStart(2, '0');
 
@@ -438,6 +430,7 @@ async function main() {
         id: row.id,
         edition: row.edition,
         type: row.type,
+        headerIconType: row.type === 'colony' ? 'orb' : row.type,
         title: row.title,
         tagsHtml: formatTags(row.tags),
         effect: row.effect,

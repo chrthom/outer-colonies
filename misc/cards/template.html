@@ -10,6 +10,12 @@
     font-style: normal;
   }
   @font-face {
+    font-family: 'LM Math';
+    src: url('file:///usr/share/texmf/fonts/opentype/public/lm-math/latinmodern-math.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
     font-family: 'LM Mono Light 10';
     src: url('file:///usr/share/texmf/fonts/opentype/public/lm/lmmonolt10-regular.otf') format('opentype');
     font-weight: 400;
@@ -359,7 +365,7 @@
       for (const side of ['top', 'right', 'left', 'bottom']) {
         addLayer(data.assetsBase + `/header/left_outer_${side}_${data.corners[side]}.png`);
       }
-      addLayer(data.assetsBase + `/header/left_icon_${data.type}.png`);
+      addLayer(data.assetsBase + `/header/left_icon_${data.headerIconType}.png`);
 
       // 5. Header right (range)
       if (data.showRange) {
@@ -417,6 +423,10 @@
         val.textContent = mod.value;
         if (String(mod.value).length >= 3) {
           val.style.fontSize = '21px';
+        }
+        if (mod.value === '∞') {
+          val.style.fontFamily = "'LM Math', serif";
+          val.style.fontSize = '28px';
         }
         m.appendChild(val);
 
