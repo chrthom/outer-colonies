@@ -11,6 +11,9 @@ out/
 misc/cards/assets/
 misc/cards/artwork/
 
+# local card render review copies
+misc/cards/img_check/
+
 **/.impeccable/config.local.json
 **/.impeccable/hook.cache.json
 **/.impeccable/hook.pending.json
