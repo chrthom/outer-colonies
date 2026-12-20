@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """
-One-time asset and artwork extractor from GIMP XCF files (editions 1-4).
+One-time asset and artwork extractor from GIMP XCF files (editions 1-5).
 
 Run via GIMP 3.x python-fu batch mode:
   flatpak run org.gimp.GIMP --batch-interpreter=python-fu-eval -b \
-    'import sys; sys.argv = ["extract_assets.py", "/home/christopher/Downloads/oc"]; \
+    'import sys; sys.argv = ["extract_assets.py", "/home/christopher/Downloads/oc", "--artworks-only", "--editions", "5"]; \
      exec(open("misc/cards/extract_assets.py").read())'
 
 Outputs:
   - misc/cards/assets/   : Shared template chrome, backgrounds, module parts, icons, schemes
-  - misc/cards/artwork/  : Flattened 681x437 artwork crops (<id>.png) for editions 1-4
+  - misc/cards/artwork/  : Flattened 681x437 artwork crops (<id>.png) for editions 1-5
+
+Modes: --shared-only, --artworks-only, --footers-only (footer edition icons,
+optionally redirected with --footer-out <dir>); --editions <list> filters the
+editions for artwork/footer extraction (default 1,2,3,4,5).
+
+Artwork extraction only produces ids defined in misc/cards/cards.csv, so XCF
+files without a matching CSV row (e.g. unreleased card designs) are skipped.
 """
 
 import os
@@ -178,6 +185,35 @@ def export_isolated_subtree(img, target_name, out_path, crop=None, parent_path=N
         return True
     finally:
         dup.delete()
+
+
+FOOTER_EDITION_FILES = {
+    1: "1/01_materiedesintegrator.xcf",
+    2: "2/01_morgenroete.xcf",
+    3: "3/01_io.xcf",
+    4: "4/01_guillotine.xcf",
+    5: "5/01_nukleare_apokalypse.xcf",
+}
+
+
+def extract_footer_icons(oc_dir, editions, out_dir):
+    """Export the footer edition icon of each edition to out_dir/edition_<n>.png."""
+    out_dir = Path(out_dir)
+    for ed in editions:
+        rel = FOOTER_EDITION_FILES.get(ed)
+        if rel is None:
+            print(f"  WARN: No footer source file known for edition {ed}")
+            continue
+        epath = oc_dir / rel
+        eimg = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, Gio.File.new_for_path(str(epath)))
+        try:
+            export_paths(
+                eimg,
+                [["card", ["footer", "footer-Kopie"], ["footer_edition_icon", "footer_edition_icon #1"]]],
+                out_dir / f"edition_{ed}.png",
+            )
+        finally:
+            eimg.delete()
 
 
 def extract_shared_assets(oc_dir):
@@ -479,22 +515,7 @@ def extract_shared_assets(oc_dir):
             simg.delete()
 
     # Footer edition icons (editions 1..4)
-    edition_files = [
-        (1, oc_dir / "1" / "01_materiedesintegrator.xcf"),
-        (2, oc_dir / "2" / "01_morgenroete.xcf"),
-        (3, oc_dir / "3" / "01_io.xcf"),
-        (4, oc_dir / "4" / "01_guillotine.xcf"),
-    ]
-    for ed, epath in edition_files:
-        eimg = Gimp.file_load(Gimp.RunMode.NONINTERACTIVE, Gio.File.new_for_path(str(epath)))
-        try:
-            export_paths(
-                eimg,
-                [["card", ["footer", "footer-Kopie"], ["footer_edition_icon", "footer_edition_icon #1"]]],
-                ASSETS_DIR / "footer" / f"edition_{ed}.png",
-            )
-        finally:
-            eimg.delete()
+    extract_footer_icons(oc_dir, [1, 2, 3, 4], ASSETS_DIR / "footer")
 
     # Hull schematics (14 unique multi-part hulls)
     hull_schemes = {
@@ -532,11 +553,18 @@ def extract_shared_assets(oc_dir):
             simg.delete()
 
 
-def extract_all_artworks(oc_dir):
-    print("=== Extracting card artworks (editions 1-4) ===")
+def extract_all_artworks(oc_dir, editions):
+    print(f"=== Extracting card artworks (editions {','.join(editions)}) ===")
+    csv_ids = None
+    csv_path = SCRIPT_DIR / "cards.csv"
+    if csv_path.exists():
+        import csv
+
+        with open(csv_path, newline="", encoding="utf-8") as f:
+            csv_ids = {row["id"] for row in csv.DictReader(f, delimiter=";")}
     ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
     count = 0
-    for ed in ["1", "2", "3", "4"]:
+    for ed in editions:
         folder = oc_dir / ed
         for fname in sorted(os.listdir(folder)):
             if not fname.endswith(".xcf"):
@@ -545,6 +573,9 @@ def extract_all_artworks(oc_dir):
             if not m:
                 continue
             cid = f"{ed}{m.group(1)}"
+            if csv_ids is not None and cid not in csv_ids:
+                print(f"  SKIP: {fname} -> id {cid} not in cards.csv")
+                continue
             out_path = ARTWORK_DIR / f"{cid}.png"
             if out_path.exists():
                 count += 1
@@ -573,11 +604,26 @@ def main():
     elif "--artworks-only" in args:
         mode = "artworks"
         args.remove("--artworks-only")
+    elif "--footers-only" in args:
+        mode = "footers"
+        args.remove("--footers-only")
+    editions = ["1", "2", "3", "4", "5"]
+    if "--editions" in args:
+        idx = args.index("--editions")
+        editions = [e.strip() for e in args[idx + 1].split(",")]
+        del args[idx : idx + 2]
+    footer_out = None
+    if "--footer-out" in args:
+        idx = args.index("--footer-out")
+        footer_out = Path(args[idx + 1]).expanduser()
+        del args[idx : idx + 2]
     oc_dir = Path(args[0]).expanduser() if args else Path("~/Downloads/oc").expanduser()
     if mode in ("all", "shared"):
         extract_shared_assets(oc_dir)
     if mode in ("all", "artworks"):
-        extract_all_artworks(oc_dir)
+        extract_all_artworks(oc_dir, editions)
+    if mode == "footers":
+        extract_footer_icons(oc_dir, [int(e) for e in editions], footer_out or (ASSETS_DIR / "footer"))
 
 
 if __name__ == "__main__":
