@@ -62,7 +62,6 @@ fi
 
 # Usage/cost/steps come from out/export.json (plus any subagents); round cost to cents.
 cost="$(jq -r '[(.cost_usd // 0), (.subagents[]?.cost_usd // 0)] | add // 0 | (.*100 | round) / 100' out/export.json 2>/dev/null || echo 0)"
-tokens="$(jq -r '[(.usage.total_tokens // 0), (.subagents[]?.usage.total_tokens // 0)] | add // 0' out/export.json 2>/dev/null || echo 0)"
 steps="$(jq -r '[(.steps // 0), (.subagents[]?.steps // 0)] | add // 0' out/export.json 2>/dev/null || echo 0)"
 outcome="$(jq -r '.outcome // empty' out/export.json 2>/dev/null || true)"
 error_msg="$(jq -r '.error.message // empty' out/export.json 2>/dev/null || true)"
@@ -81,7 +80,7 @@ if [ "$rc" = "3" ]; then
       escalate "reviewer stopped on the ${TIME_LIMIT_MIN} min deadline (${outcome}; rc=3, cost: \$$cost); see the vibe output artifact"
       ;;
     *)
-      escalate "reviewer budget stop (${outcome:-unknown}; rc=3, steps: ${steps}/${MAX_TURNS}, tokens: ${tokens}/${MAX_TOKENS}, cost: \$$cost); see the vibe output artifact"
+      escalate "reviewer budget stop (${outcome:-unknown}; rc=3, steps: ${steps}/${MAX_TURNS}, cost: \$$cost of the \$$MAX_PRICE budget); see the vibe output artifact"
       ;;
   esac
   exit 0
