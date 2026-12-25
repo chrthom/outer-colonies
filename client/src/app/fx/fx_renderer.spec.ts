@@ -123,9 +123,16 @@ describe('FxRenderer', () => {
       const { renderer } = makeRenderer();
       renderer.setGameMode(true);
 
-      const internal = renderer as unknown as { ring: unknown; playerOrb: string; opponentOrb: string };
+      const internal = renderer as unknown as {
+        ring?: { key: string };
+        playerOrb: string;
+        opponentOrb: string;
+        images: Array<{ key: string }>;
+      };
       expect(internal.ring).toBeDefined();
       expect(internal.playerOrb).not.toBe(internal.opponentOrb);
+      // The ring must be queued for drawing, not just tracked internally.
+      expect(internal.images.some(image => image.key == internal.ring!.key)).toBeTrue();
 
       renderer.setGameMode(false);
 
@@ -282,6 +289,27 @@ describe('FxRenderer', () => {
       renderer.update(100);
 
       expect(renderer.particleCount).toBeGreaterThan(0);
+    });
+
+    it('drops combat effects whose callbacks fire after the scene was reset', () => {
+      const { renderer, runtime } = makeRenderer();
+      renderer.setGameMode(true);
+      makeImage('flare_yellow');
+      makeImage('flare_white');
+      makeImage('flare_blue');
+      spyOn(Math, 'random').and.returnValue(0);
+      const fireScheduled = () => runtime.scheduled.splice(0).forEach(entry => entry.callback());
+
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Combat }));
+      // The event tick queues the delayed combat effect callbacks...
+      fireScheduled();
+      expect(runtime.scheduled.length).toBeGreaterThan(0);
+      // ...but the scene is reset before they fire.
+      renderer.setGameMode(false);
+      fireScheduled();
+      renderer.update(100);
+
+      expect(renderer.particleCount).toBe(0);
     });
   });
 });

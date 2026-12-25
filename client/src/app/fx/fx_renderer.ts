@@ -674,7 +674,7 @@ export class FxRenderer {
   private createRing(ring: number, movingInwards: boolean): FxImage {
     const placement = movingInwards ? { x: 0.5, y: 0.5 } : this.outPlacement;
     const angle = Math.random() * 360 - 45;
-    return {
+    const image: FxImage = {
       key: `background_ring_${backgroundConfig.rings[ring]}`,
       x: placement.x,
       y: placement.y,
@@ -683,6 +683,10 @@ export class FxRenderer {
       alpha: 1,
       depth: DEPTH.ring + ring
     };
+    // Queue the ring for drawing like the orb; tweenOut()'s onDone splice and
+    // resetScene() manage it from here on.
+    this.images.push(image);
+    return image;
   }
 
   private createOrbAndTweenToPosition(movingInwards: boolean): void {
@@ -803,20 +807,25 @@ export class FxRenderer {
     if (!this.combatActive) return;
     const conf = backgroundConfig.randomCombatEffects;
     for (let i = 0; i < conf.multiplier; i++) {
+      // The scheduled callbacks can fire after the scene was reset or combat
+      // ended; guard each so no stray effect lands on the matchmaking background.
       if (this.randomBoolean(conf.autogun.probability)) {
-        this.schedule(Math.random() * backgroundConfig.animation.randomEventInterval, () =>
-          this.createAutogunFire()
-        );
+        this.schedule(Math.random() * backgroundConfig.animation.randomEventInterval, () => {
+          if (!this.combatActive) return;
+          this.createAutogunFire();
+        });
       }
       if (this.randomBoolean(conf.laser.probability)) {
-        this.schedule(Math.random() * backgroundConfig.animation.randomEventInterval, () =>
-          this.createLaserFire()
-        );
+        this.schedule(Math.random() * backgroundConfig.animation.randomEventInterval, () => {
+          if (!this.combatActive) return;
+          this.createLaserFire();
+        });
       }
       if (this.randomBoolean(conf.explosion.probability)) {
-        this.schedule(Math.random() * backgroundConfig.animation.randomEventInterval, () =>
-          this.createExplosion()
-        );
+        this.schedule(Math.random() * backgroundConfig.animation.randomEventInterval, () => {
+          if (!this.combatActive) return;
+          this.createExplosion();
+        });
       }
     }
   }
