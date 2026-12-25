@@ -29,6 +29,10 @@ export abstract class BattleActionButton extends BaseButton {
     }
   }
 
+  private canShowActionButtons(): boolean {
+    return this.gameScene.interaction.canShowBattleActionButtons();
+  }
+
   private updateColor() {
     const isActive = this.gameScene.interaction.plannedBattle.type == this.battleType;
 

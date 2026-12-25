@@ -1,7 +1,7 @@
 import { layoutConfig } from '../../config/layout';
 import { designConfig } from 'src/app/config/design';
-import Game from '../../scenes/game';
-import Matchmaking from '../../scenes/matchmaking';
+import type Game from '../../scenes/game';
+import type Matchmaking from '../../scenes/matchmaking';
 
 export abstract class BaseButton {
   protected scene: Game | Matchmaking;
@@ -65,14 +65,4 @@ export abstract class BaseButton {
   }
 
   protected abstract onClickAction(): void;
-
-  /**
-   * Check if action buttons (mission/raid) should be shown
-   * Only applicable for Game scenes, returns false for Matchmaking scenes
-   */
-  protected canShowActionButtons(): boolean {
-    if (!(this.scene instanceof Game)) return false;
-
-    return this.scene.interaction.canShowBattleActionButtons();
-  }
 }
