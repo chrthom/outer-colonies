@@ -1,4 +1,5 @@
 import { BattleType, TurnPhase } from '@shared/config/enums';
+import { constants } from '@shared/config/constants';
 import { BackgroundOrb, backgroundConfig } from '../config/background';
 import { designConfig } from '../config/design';
 import { Coordinates, layoutConfig } from '../config/layout';
@@ -490,7 +491,7 @@ export default class Background {
 
   private checkPlayerOrbs() {
     this.game.state.cardStacks
-      .filter(cs => cs.cards.slice(-1).pop()?.id == 0)
+      .filter(cs => cs.cards.slice(-1).pop()?.id == constants.colonyID)
       .forEach(cs => {
         const orb = backgroundConfig.orbs.find(o => o.cardId == cs.cards[0].id);
         if (orb) {
