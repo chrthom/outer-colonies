@@ -74,7 +74,8 @@ describe('Card collection consistency with misc/cards/cards.csv', () => {
   const csvRowsById = new Map(csvRows.map(row => [parseInt(row['id'], 10), row]));
 
   it('keeps the attack profile of every implemented CSV card in sync with the server', () => {
-    const implementedRows = csvRows.filter(row => row['implemented'] == 'yes');
+    // Colony rows have no server counterpart in CardCollection: the colony is modeled as a single id-0 ColonyCard, not as playable cards
+    const implementedRows = csvRows.filter(row => row['implemented'] == 'yes' && row['type'] != 'colony');
     expect(implementedRows.length).toBeGreaterThan(50);
     const mismatches: string[] = [];
     for (const row of implementedRows) {
