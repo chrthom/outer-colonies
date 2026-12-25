@@ -2,7 +2,7 @@ import StateUpdateSequencer from './state_update_sequencer';
 
 /**
  * Test double for the injected scheduler: records scheduled timers so tests
- * can fire them manually instead of relying on Phaser's clock.
+ * can fire them manually instead of relying on a game framework clock.
  */
 class FakeScheduler {
   readonly scheduled: Array<{ delay: number; callback: () => void }> = [];

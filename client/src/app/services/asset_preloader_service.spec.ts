@@ -1,12 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
-import {
-  AssetPreloaderService,
-  IMAGE_LOADER,
-  ImageLoaderFn,
-  TextureTarget,
-  assetBaseURL
-} from './asset_preloader_service';
+import { AssetPreloaderService, IMAGE_LOADER, ImageLoaderFn, assetBaseURL } from './asset_preloader_service';
 
 describe('AssetPreloaderService', () => {
   const originalAssetsUrl = environment.urls.assets;
@@ -36,12 +30,16 @@ describe('AssetPreloaderService', () => {
     });
   });
 
-  describe('preloading and Phaser texture registration', () => {
+  describe('preloading and image registration', () => {
     let loadedUrls: string[];
     let deferredResolvers: Array<{ url: string; resolve: (img: HTMLImageElement | undefined) => void }>;
     let service: AssetPreloaderService;
 
-    const fakeImage = (url: string): HTMLImageElement => ({ src: url }) as unknown as HTMLImageElement;
+    const fakeImage = (url: string): HTMLImageElement => {
+      const image = new Image();
+      image.src = url;
+      return image;
+    };
 
     const setupService = (loader: ImageLoaderFn): AssetPreloaderService => {
       TestBed.configureTestingModule({
@@ -75,7 +73,7 @@ describe('AssetPreloaderService', () => {
       );
     });
 
-    it('preloads required matchmaking assets and registers them in Phaser textures', async () => {
+    it('preloads required matchmaking assets and keeps them for DOM and Canvas consumers', async () => {
       environment.urls.assets = 'https://assets.outercolonies.de';
       service = setupService(async url => {
         loadedUrls.push(url);
@@ -90,17 +88,23 @@ describe('AssetPreloaderService', () => {
       expect(loadedUrls).toContain('https://assets.outercolonies.de/icons/exit.png');
       expect(loadedUrls).toContain('https://assets.outercolonies.de/background/sun.png');
 
-      const existing = new Set<string>(['background_sun']);
-      const textures: TextureTarget = {
-        exists: jasmine.createSpy('textures.exists').and.callFake((key: string) => existing.has(key)),
-        addImage: jasmine.createSpy('textures.addImage')
-      };
+      expect(service.getImage('background')).toBeDefined();
+      expect(service.getImage('icon_exit')).toBeDefined();
+      expect(service.getImage('background_sun')).toBeDefined();
+    });
 
-      service.registerPhaserTextures(textures);
+    it('exposes preloaded images for the Canvas 2D FX layer via getImage()', async () => {
+      environment.urls.assets = 'https://assets.outercolonies.de';
+      service = setupService(async url => {
+        loadedUrls.push(url);
+        return fakeImage(url);
+      });
 
-      expect(textures.addImage).toHaveBeenCalledWith('background', jasmine.any(Object));
-      expect(textures.addImage).toHaveBeenCalledWith('icon_exit', jasmine.any(Object));
-      expect(textures.addImage).not.toHaveBeenCalledWith('background_sun', jasmine.any(Object));
+      await service.preloadRequired();
+
+      expect(service.getImage('background')).toBeInstanceOf(HTMLImageElement);
+      expect(service.getImage('icon_exit')).toBeInstanceOf(HTMLImageElement);
+      expect(service.getImage('unknown-key')).toBeUndefined();
     });
 
     it('tracks incremental progress and deduplicates card IDs in preloadMatch()', async () => {

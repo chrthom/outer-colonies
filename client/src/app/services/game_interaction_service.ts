@@ -369,9 +369,8 @@ export class GameInteractionService implements OnDestroy {
 
   /**
    * Closes the maximized tactic card preview when one is open. The preview is
-   * owned by the Phaser game scene, so the scene registers its close handler
-   * on startup; without a registered handler this is a no-op returning
-   * `false`.
+   * owned by the board component, which registers its close handler on
+   * startup; without a registered handler this is a no-op returning `false`.
    *
    * @returns `true` if a maximized tactic card was open and has been closed.
    */
@@ -380,8 +379,8 @@ export class GameInteractionService implements OnDestroy {
   }
 
   /**
-   * Registers the game scene handler that closes the scene-owned maximized
-   * tactic card preview, so Angular keyboard handling can close it.
+   * Registers the board handler that closes the board-owned maximized tactic
+   * card preview, so Angular keyboard handling can close it.
    *
    * @param handler Returns `true` when a maximized tactic card was open.
    */

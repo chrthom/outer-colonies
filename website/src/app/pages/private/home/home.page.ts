@@ -10,7 +10,7 @@ import { DepartureTransitComponent } from '../../../components/departure-transit
 import { MatAnchor } from '@angular/material/button';
 import { MatTabGroup, MatTab } from '@angular/material/tabs';
 
-/** Navigates the browser to the external Phaser game client URL. */
+/** Navigates the browser to the external game client URL. */
 export const GAME_NAVIGATOR = new InjectionToken<(url: string) => void>('Game client navigator', {
   providedIn: 'root',
   factory: () => (url: string) => window.location.assign(url)

@@ -1,0 +1,253 @@
+import { BattleType, TurnPhase } from '@shared/config/enums';
+import { ClientAttack, ClientState, emptyClientState } from '@shared/interfaces/client_state';
+import { FxLayers, FxRenderer, FxRuntime } from './fx_renderer';
+import { makeState } from '../testing/game_service_stubs';
+
+/** Manually driven runtime: frames and timers only advance when the spec wants. */
+class ManualRuntime implements FxRuntime {
+  readonly scheduled: Array<{ delayMs: number; callback: () => void }> = [];
+  private frameCallback?: () => void;
+  private frameHandle = 0;
+  private nextHandle = 1;
+  cancelled = 0;
+
+  requestFrame(callback: () => void): unknown {
+    this.frameCallback = callback;
+    this.frameHandle = this.nextHandle++;
+    return this.frameHandle;
+  }
+
+  cancelFrame(handle: unknown): void {
+    if (handle == this.frameHandle) {
+      this.frameCallback = undefined;
+      this.cancelled++;
+    }
+  }
+
+  schedule(delayMs: number, callback: () => void): () => void {
+    const entry = { delayMs, callback };
+    this.scheduled.push(entry);
+    return () => {
+      const index = this.scheduled.indexOf(entry);
+      if (index >= 0) this.scheduled.splice(index, 1);
+    };
+  }
+
+  /** Fires the pending animation frame with the given delta. */
+  fireFrame(): void {
+    this.frameCallback?.();
+  }
+}
+
+function makeLayers(): FxLayers {
+  const background = document.createElement('canvas');
+  const overlay = document.createElement('canvas');
+  return {
+    background: background.getContext('2d')!,
+    overlay: overlay.getContext('2d')!
+  };
+}
+
+function makeRenderer(): {
+  renderer: FxRenderer;
+  runtime: ManualRuntime;
+  images: Map<string, HTMLImageElement>;
+} {
+  const layers = makeLayers();
+  const runtime = new ManualRuntime();
+  const images = new Map<string, HTMLImageElement>();
+  const renderer = new FxRenderer(layers, key => images.get(key), runtime);
+  renderer.resize(100, 100, 1);
+  return { renderer, runtime, images };
+}
+
+function makeImage(key: string): HTMLImageElement {
+  const img = new Image(100, 60);
+  img.src = `data:image/png;base64,${btoa(key)}`;
+  images.set(key, img);
+  return img;
+}
+
+let images: Map<string, HTMLImageElement>;
+
+function makeAttack(over: Partial<ClientAttack> = {}): ClientAttack {
+  return {
+    sourceRootUUID: 'src-root',
+    sourceSubUUID: 'src-sub',
+    targetUUID: 'target',
+    pointDefense: 0,
+    shield: 0,
+    armour: 0,
+    damage: 0,
+    ...over
+  };
+}
+
+describe('FxRenderer', () => {
+  beforeEach(() => {
+    images = new Map<string, HTMLImageElement>();
+  });
+
+  describe('lifecycle', () => {
+    it('starts and stops the animation loop and cancels scheduled callbacks', () => {
+      const { renderer, runtime } = makeRenderer();
+
+      expect(renderer.isRunning).toBeFalse();
+      renderer.start();
+      expect(renderer.isRunning).toBeTrue();
+
+      renderer.setGameMode(true);
+      // The ambient event scheduler queued its first tick.
+      expect(runtime.scheduled.length).toBeGreaterThan(0);
+
+      renderer.stop();
+      expect(renderer.isRunning).toBeFalse();
+      expect(runtime.cancelled).toBeGreaterThan(0);
+      expect(runtime.scheduled.length).toBe(0);
+    });
+
+    it('resizes both canvas layers with the device pixel ratio', () => {
+      const { renderer } = makeRenderer();
+
+      renderer.resize(200, 100, 2);
+
+      const layers = (renderer as unknown as { layers: FxLayers }).layers;
+      expect(layers.background.canvas.width).toBe(400);
+      expect(layers.background.canvas.height).toBe(200);
+      expect(layers.overlay.canvas.width).toBe(400);
+    });
+  });
+
+  describe('game mode', () => {
+    it('activates ring and orb tracking on entering game mode and resets on leaving', () => {
+      const { renderer } = makeRenderer();
+      renderer.setGameMode(true);
+
+      const internal = renderer as unknown as { ring: unknown; playerOrb: string; opponentOrb: string };
+      expect(internal.ring).toBeDefined();
+      expect(internal.playerOrb).not.toBe(internal.opponentOrb);
+
+      renderer.setGameMode(false);
+
+      const reset = renderer as unknown as { ring: unknown; images: unknown[] };
+      expect(reset.ring).toBeUndefined();
+      expect(reset.images.length).toBe(0);
+    });
+  });
+
+  describe('attack bursts', () => {
+    it('spawns two flares per damage and shield value on burst()', () => {
+      const { renderer } = makeRenderer();
+      makeImage('flare_red');
+      makeImage('flare_blue');
+      makeImage('flare_yellow');
+      makeImage('flare_white');
+
+      renderer.burst(0.5, 0.5, makeAttack({ shield: 3, damage: 2 }));
+
+      renderer.update(16);
+      // yellow: round((3 + 0 + 2) / 3) = 2, blue: 3 * 2 = 6, red: 2 * 2 = 4
+      expect(renderer.particleCount).toBe(2 + 6 + 4);
+    });
+
+    it('expires burst particles after their lifetime', () => {
+      const { renderer } = makeRenderer();
+      makeImage('flare_red');
+
+      renderer.burst(0.5, 0.5, makeAttack({ damage: 1 }));
+      renderer.update(16);
+      expect(renderer.particleCount).toBe(2);
+
+      renderer.update(1600);
+      expect(renderer.particleCount).toBe(0);
+    });
+
+    it('spawns a game over burst above the stage center', () => {
+      const { renderer } = makeRenderer();
+      makeImage('flare_yellow');
+      makeImage('flare_white');
+
+      renderer.gameOverBurst(true);
+      renderer.update(16);
+
+      expect(renderer.particleCount).toBe(60);
+    });
+  });
+
+  describe('background transitions', () => {
+    it('moves to the active player orb in the build phase', () => {
+      const { renderer } = makeRenderer();
+      renderer.setGameMode(true);
+      spyOn(Math, 'random').and.returnValue(0.5);
+
+      const state: ClientState = {
+        ...emptyClientState,
+        turnPhase: TurnPhase.Build,
+        playerIsActive: true
+      };
+      renderer.updateGameState(state);
+
+      const internal = renderer as unknown as {
+        targetRing: number | undefined;
+        isColonyOrb: boolean | undefined;
+      };
+      expect(internal.targetRing).toBeDefined();
+      expect(internal.isColonyOrb).toBeTrue();
+    });
+
+    it('moves to the defender colony orb during raid combat', () => {
+      const { renderer } = makeRenderer();
+      renderer.setGameMode(true);
+      spyOn(Math, 'random').and.returnValue(0.5);
+
+      const internal = renderer as unknown as {
+        targetRing: number | undefined;
+        isColonyOrb: boolean | undefined;
+      };
+
+      renderer.updateGameState({
+        ...emptyClientState,
+        turnPhase: TurnPhase.Build,
+        playerIsActive: true
+      } as ClientState);
+      (renderer as unknown as { targetRing: undefined }).targetRing = undefined;
+      (renderer as unknown as { isColonyOrb: undefined }).isColonyOrb = undefined;
+
+      // The active player raids, so the defender is the opponent's colony.
+      renderer.updateGameState({
+        ...emptyClientState,
+        turnPhase: TurnPhase.Combat,
+        playerIsActive: true,
+        battle: { ...emptyClientState.battle, type: BattleType.Raid }
+      } as ClientState);
+
+      expect(internal.targetRing).toBeDefined();
+      expect(internal.isColonyOrb).toBeFalse();
+    });
+
+    it('runs ambient combat effects only while combat is active', () => {
+      const { renderer, runtime } = makeRenderer();
+      renderer.setGameMode(true);
+      makeImage('flare_yellow');
+      makeImage('flare_white');
+      makeImage('flare_blue');
+      spyOn(Math, 'random').and.returnValue(0);
+      // The event tick schedules the combat effect callbacks (delay 0), whose
+      // spawners emit particles once the renderer updates.
+      const fireScheduled = () => runtime.scheduled.splice(0).forEach(entry => entry.callback());
+
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Build }));
+      fireScheduled();
+      fireScheduled();
+      renderer.update(100);
+      expect(renderer.particleCount).toBe(0);
+
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Combat }));
+      fireScheduled();
+      fireScheduled();
+      renderer.update(100);
+
+      expect(renderer.particleCount).toBeGreaterThan(0);
+    });
+  });
+});

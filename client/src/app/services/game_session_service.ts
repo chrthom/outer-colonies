@@ -109,6 +109,11 @@ export class GameSessionService implements OnDestroy {
     return this.stateSubject.value;
   }
 
+  /** Whether a match session view is currently active. */
+  get active(): boolean {
+    return this.activeSubject.value;
+  }
+
   /** Current countdown values. */
   get countdown(): CountdownState {
     return this.countdownSubject.value;

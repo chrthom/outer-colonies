@@ -21,7 +21,7 @@ export interface StateUpdateStep {
  * Steps that already ran stay applied; the next run reconciles the remaining
  * delta between the current UI and the newest state.
  *
- * The scheduler is injected, so sequences are unit-testable without Phaser
+ * The scheduler is injected, so sequences are unit-testable without a game framework clock
  * timers.
  */
 export default class StateUpdateSequencer {

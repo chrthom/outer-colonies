@@ -7,7 +7,7 @@ import { VersionIndicatorComponent } from '../version_indicator/version_indicato
 
 /**
  * Matchmaking overlay rendering loading status, online player count, version info,
- * bot game button, and search cancellation button above the Phaser space background.
+ * bot game button, and search cancellation button above the FX canvas space background.
  */
 @Component({
   selector: 'app-matchmaking-overlay',

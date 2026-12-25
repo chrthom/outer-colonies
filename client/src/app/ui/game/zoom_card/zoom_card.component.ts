@@ -1,12 +1,12 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { map } from 'rxjs';
-import { layoutConfig } from '../../../config/layout';
 import { AssetPreloaderService } from '../../../services/asset_preloader_service';
 import { GameInteractionService } from '../../../services/game_interaction_service';
 
 /**
- * Displays the zoomed card preview overlay near the pointer, bridged from Phaser board events.
+ * Displays the zoomed card preview overlay near the pointer, driven by the
+ * interaction service's zoom card state.
  */
 @Component({
   selector: 'app-zoom-card',
@@ -18,8 +18,10 @@ export class ZoomCardComponent {
   private readonly interaction = inject(GameInteractionService);
   private readonly assetPreloader = inject(AssetPreloaderService);
 
-  private readonly xOffsetPercent = (layoutConfig.game.ui.maxCard.xOffset / layoutConfig.scene.width) * 100;
-  private readonly yOffsetPercent = (layoutConfig.game.ui.maxCard.yOffset / layoutConfig.scene.height) * 100;
+  // Offset of the zoomed card from the pointer, in stage percent (400px and
+  // -330px on the 2400×1350 reference stage).
+  private readonly xOffsetPercent = (400 / 2400) * 100;
+  private readonly yOffsetPercent = (-330 / 1350) * 100;
 
   readonly vm$ = this.interaction.zoomCard$.pipe(
     map(zoom => {

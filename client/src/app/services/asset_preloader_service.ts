@@ -18,12 +18,6 @@ export interface AssetEntry {
   path: string;
 }
 
-/** Minimal Phaser texture manager contract registered without importing Phaser. */
-export interface TextureTarget {
-  exists(key: string): boolean;
-  addImage(key: string, source: HTMLImageElement): unknown;
-}
-
 /** Function signature for browser-native image loading, injectable for unit testing. */
 export type ImageLoaderFn = (url: string) => Promise<HTMLImageElement | undefined>;
 
@@ -50,10 +44,10 @@ export const IMAGE_LOADER = new InjectionToken<ImageLoaderFn>('IMAGE_LOADER', {
 });
 
 /**
- * Browser-native asset preloader service replacing `Phaser.Loader` coupling.
+ * Browser-native asset preloader service.
  * Preloads background, card, icon, and UI images once into browser cache and
- * exposes loaded `HTMLImageElement` instances for the Phaser board as well as
- * URL helpers for Angular DOM components.
+ * exposes loaded `HTMLImageElement` instances for the Canvas 2D FX layer as
+ * well as URL helpers for Angular DOM components.
  */
 @Injectable({ providedIn: 'root' })
 export class AssetPreloaderService {
@@ -108,6 +102,21 @@ export class AssetPreloaderService {
     return this.getAssetUrl(`utils/range${range}.png`);
   }
 
+  /** Returns the asset URL for a card util sprite (`utils/card_<name>.png`, e.g. mask or glow). */
+  getCardUtilUrl(name: string): string {
+    return this.getAssetUrl(`utils/card_${name}.png`);
+  }
+
+  /** Returns the asset URL for a card stack attribute icon (`attribute/<name>.png`). */
+  getAttributeUrl(name: string): string {
+    return this.getAssetUrl(`attribute/${name}.png`);
+  }
+
+  /** Returns the asset URL for a zone corner marker (`utils/zone_corner.png`). */
+  getZoneCornerUrl(): string {
+    return this.getAssetUrl('utils/zone_corner.png');
+  }
+
   /** Returns the asset URL for the prompt panel background image. */
   getPromptBoxUrl(): string {
     return this.getAssetUrl('utils/prompt_box.png');
@@ -116,6 +125,16 @@ export class AssetPreloaderService {
   /** Returns the asset URL for the victory or defeat banner image. */
   getGameOverImageUrl(won: boolean): string {
     return this.getAssetUrl(`utils/game_over_${won ? 'victory' : 'defeat'}.png`);
+  }
+
+  /**
+   * Returns a previously preloaded image by its asset key (e.g.
+   * `background_sun`, `flare_red`, `card_glow`), or `undefined` while the
+   * asset has not finished loading yet. The Canvas 2D FX layer draws these
+   * image instances directly.
+   */
+  getImage(key: string): HTMLImageElement | undefined {
+    return this.loadedImages.get(key)?.image;
   }
 
   /** Lists the required assets needed to display the initial matchmaking background. */
@@ -269,18 +288,6 @@ export class AssetPreloaderService {
     if (environment.stage !== 'production') {
       console.info('Match assets preloaded');
     }
-  }
-
-  /**
-   * Registers all preloaded `HTMLImageElement` textures into a Phaser texture manager
-   * when they are not already registered.
-   */
-  registerPhaserTextures(textures: TextureTarget): void {
-    this.loadedImages.forEach(({ image }, key) => {
-      if (!textures.exists(key)) {
-        textures.addImage(key, image);
-      }
-    });
   }
 
   private loadEntry(entry: AssetEntry): Promise<HTMLImageElement | undefined> {
