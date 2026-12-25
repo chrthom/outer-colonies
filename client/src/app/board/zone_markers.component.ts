@@ -14,8 +14,8 @@ import { zoneCornerPlacements, ZoneMarker, ZONE_MARKERS } from './board_layout';
       @for (corner of cornerPlacements(zone); track $index) {
         <span
           class="zone-corner"
-          [class.player]="zone.color == 'player'"
-          [class.opponent]="zone.color == 'opponent'"
+          [class.player]="zone.color === 'player'"
+          [class.opponent]="zone.color === 'opponent'"
           [style.--corner-x]="corner.position.x"
           [style.--corner-y]="corner.position.y"
           [style.--corner-angle]="corner.angle"
@@ -24,8 +24,8 @@ import { zoneCornerPlacements, ZoneMarker, ZONE_MARKERS } from './board_layout';
       }
       <span
         class="zone-caption"
-        [class.player]="zone.color == 'player'"
-        [class.opponent]="zone.color == 'opponent'"
+        [class.player]="zone.color === 'player'"
+        [class.opponent]="zone.color === 'opponent'"
         [style.--caption-x]="zone.center.x"
         [style.--caption-y]="zone.center.y"
         >{{ zone.caption }}</span

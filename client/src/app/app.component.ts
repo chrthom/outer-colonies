@@ -4,7 +4,6 @@ import { Subscription } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { BoardComponent } from './board/board.component';
 import { FxCanvasComponent } from './fx/fx_canvas.component';
-import { AssetPreloaderService } from './services/asset_preloader_service';
 import { GameInteractionService } from './services/game_interaction_service';
 import { GameSessionService } from './services/game_session_service';
 import { MatchmakingService } from './services/matchmaking_service';

@@ -1,7 +1,6 @@
-import { TestBed } from '@angular/core/testing';
 import { ClientState, emptyClientState } from '@shared/interfaces/client_state';
 import { Subject } from 'rxjs';
-import { CountdownEvent, MatchmakingEvent, SocketService } from '../socket_service';
+import { CountdownEvent, MatchmakingEvent } from '../socket_service';
 import { SchedulerService } from '../services/scheduler_service';
 
 /**

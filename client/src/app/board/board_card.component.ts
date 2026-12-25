@@ -1,13 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  inject
-} from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { AssetPreloaderService } from '../services/asset_preloader_service';
 import { GameInteractionService } from '../services/game_interaction_service';
 import { CardPlacement } from './board_layout';
@@ -39,9 +30,9 @@ export interface CardAnimationOptions {
     <div
       class="board-card"
       [class.placed]="placed"
-      [class.highlight-disabled]="highlight == 'disabled'"
-      [class.highlight-selectable]="highlight == 'selectable'"
-      [class.highlight-selected]="highlight == 'selected'"
+      [class.highlight-disabled]="highlight === 'disabled'"
+      [class.highlight-selectable]="highlight === 'selectable'"
+      [class.highlight-selected]="highlight === 'selected'"
       [class.inactive]="!interactive"
     >
       @if (pileSize > 0) {

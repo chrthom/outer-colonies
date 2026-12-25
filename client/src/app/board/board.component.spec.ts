@@ -12,7 +12,6 @@ import {
 import { animationConfig } from '../config/animation';
 import { FxService } from '../fx/fx_service';
 import { AssetPreloaderService, IMAGE_LOADER } from '../services/asset_preloader_service';
-import { GameInteractionService } from '../services/game_interaction_service';
 import { GameSessionService } from '../services/game_session_service';
 import { SchedulerService } from '../services/scheduler_service';
 import { SocketService } from '../socket_service';
@@ -83,11 +82,9 @@ function stateWith(over: Partial<ClientState>): ClientState {
 
 describe('BoardComponent', () => {
   let fixture: ComponentFixture<BoardComponent>;
-  let board: BoardComponent;
   let socket: SocketStub;
   let scheduler: ManualScheduler;
   let session: GameSessionService;
-  let interaction: GameInteractionService;
   let fxBurstAt: jasmine.Spy;
 
   beforeEach(async () => {
@@ -117,13 +114,11 @@ describe('BoardComponent', () => {
       ]
     });
     session = TestBed.inject(GameSessionService);
-    interaction = TestBed.inject(GameInteractionService);
     TestBed.inject(AssetPreloaderService); // instantiate once for all specs
 
     session.initMatch({ preloadCardIds: [] });
     fixture = TestBed.createComponent(BoardComponent);
     document.body.appendChild(fixture.nativeElement);
-    board = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable(); // wait for preloadMatch and session start
     expect(socket.emitReady).toHaveBeenCalled();
@@ -144,10 +139,6 @@ describe('BoardComponent', () => {
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
-  }
-
-  function boardCards(): HTMLElement[] {
-    return Array.from(root().querySelectorAll('app-board-card .board-card'));
   }
 
   function handCards(): HTMLElement[] {

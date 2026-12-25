@@ -16,7 +16,7 @@ import { rectCenterToStagePercent } from './transform_math';
   selector: 'app-discard-pile',
   imports: [BoardCardComponent, ValueIndicatorComponent],
   template: `
-    @if (topCardId != cardBackId) {
+    @if (topCardId !== cardBackId) {
       <app-board-card
         #card
         [cardId]="topCardId"

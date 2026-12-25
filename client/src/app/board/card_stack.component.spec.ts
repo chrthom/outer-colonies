@@ -136,11 +136,6 @@ describe('CardStackComponent', () => {
     return String(frames[frames.length - 1]['transform']);
   }
 
-  function firstKeyframe(element: HTMLElement): string {
-    const frames = (animationsOf(element)[0].effect as KeyframeEffect).getKeyframes();
-    return String(frames[0]['transform']);
-  }
-
   it('renders one board card per stack card and animates into the slots', () => {
     const first = makeCard({ uuid: 'first', index: 0 });
     host.stackData = makeStack([first]);
