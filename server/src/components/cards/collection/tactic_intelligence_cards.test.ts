@@ -51,7 +51,7 @@ describe('Card517 Diasporabewegung', () => {
   });
 
   describe('onEnterGame', () => {
-    test('puts the searched orb card on top of the deck', () => {
+    test('takes the searched orb card into the hand', () => {
       const orbCard = new MockCard(9001, CardType.Orb);
       player.deck = [
         new MockCard(1),
@@ -67,10 +67,11 @@ describe('Card517 Diasporabewegung', () => {
 
       card.onEnterGame(player, player.colonyCardStack, player.colonyCardStack, [orbCard.id]);
 
-      expect(player.deck[0]).toBe(orbCard);
+      expect(player.hand.map(cs => cs.card)).toContain(orbCard);
+      expect(player.deck).not.toContain(orbCard);
     });
 
-    test('keeps all deck cards in the deck', () => {
+    test('keeps all other deck cards in the deck', () => {
       const orbCard = new MockCard(9001, CardType.Orb);
       const deckCards = [
         new MockCard(1),
@@ -84,8 +85,8 @@ describe('Card517 Diasporabewegung', () => {
 
       card.onEnterGame(player, player.colonyCardStack, player.colonyCardStack, [orbCard.id]);
 
-      expect(player.deck).toHaveLength(deckCards.length);
-      deckCards.forEach(c => expect(player.deck).toContain(c));
+      expect(player.deck).toHaveLength(deckCards.length - 1);
+      deckCards.filter(c => c != orbCard).forEach(c => expect(player.deck).toContain(c));
     });
   });
 

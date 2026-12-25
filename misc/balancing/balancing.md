@@ -117,6 +117,11 @@
 
 - **Dominanz-Befund (Balancing-Review):** 537 Quantenmechanischer Antrieb (Ω+δ = 1,4 Sockel-units) war strikt von 161 Ionenschubdüsen (δ = 0,7 units) dominiert (beide r1, sp+1, E0; v23i-Scores 0,61 vs. 0,80, identischer Zähler bei 2,4× Nenner) — entstanden durch den v23h-Raritätstausch 537 r1⇄343 r2 ohne nachgelassenen Dominanz-Check. **Christophers Entscheidung (16.11.): 537 profilidentisch mit 161** (Ω-Sockel entfällt; r1, sp+1, 1× δ, E0) — vollzieht damit die alte „537 nur Delta"-Vorgabe aus den Kalibrierungs-Reviews 2–11, die in der csv nie umgesetzt war. **Projektion:** Score ~0,80 wie 161 (raus aus dem Kosten-Nenner-Outlier, bleibt als Speed-Struktur-Outlier Teil der v23i-9er-Liste). **Hinweis offen:** Damit existieren drei profilidentische r1-Antriebe (161, 434 nach hp-Bereinigung, 537; Editionen 1/4/5) — bewusstes Reprint-Design über die Editionen oder eigenes Profil für 434, Design-Entscheidung Christopher. Lokale cards.csv synchronisiert; Repo-/Server-Umsetzung läuft über #795 (dort noch nicht sichtbar: Server-Card537 hat noch omega:−1/r2, csv r2).
 
+### Edition-5-Angriffswert-Korrektur (19.12.2026)
+
+- **Balancing-Korrekturrunde Edition 5 (PR [#1018](https://github.com/chrthom/outer-colonies/pull/1018)):** Neun Angriffsprofile korrigiert, cards.csv und Server synchron gehalten (Abbildungsregel: CSV leer ↔ Server 0, CSV „X“ ↔ Server −99): **501 Nukleare Apokalypse** PD-Abzug −5→−6 · **504 Interplanetares Geschütz** Schild-Abzug 0→−8 · **532 Angriffsdrohnengeschwader** dmg 5→8, Schild-Abzug 0→−8 · **554 Pegasus-Torpedos** PD-Abzug −4→−3 · **555 Penetrator-Torpedos** PD-Abzug −2→−4; zusätzlich nullwertige Abzugs-Badges aus der Kartendarstellung entfernt (CSV-Spalten geleert, Server-Werte unverändert 0): 522 Railgun, 528 Verräter an Bord (alle drei), 533 Kamikaze-Drohnengeschwader, 537 Langstreckentorpedos
+- **Drift-Schutz (Regression, Fehlerklasse #777/#1006):** CSV↔Server-Abgleich aller Angriffsprofile als Jest-Spec festgeschrieben (`server/src/components/cards/card_collection_consistency.test.ts`, 61 Karten, Abbildungsregel wie oben)
+
 ## Zielzustand Balancing (Stand 11.11.2026)
 
 - **Währung v25:** Score = ΔKriegsbilanz (γ=1) je Platzierung ÷ units; units = 1 + |E<0| degressiv (1 + [1 + 0,7×(E−1)]) + Sockel (a/e/g 0,7, b/d/f 1,0); Hüllen + T(n) 0/0,3/0,5; **P_Ψ = +2,0 je f-Sockel** (alle Hüllen inkl. Stationen)
@@ -133,7 +138,7 @@
 - **#795-Umsetzung** durch Christopher (cards.csv + Server-Code + Artwork: 17 Hüllen + 8 Infra-Tauschkarten + 230/219-Wertetexte); danach Playtest der v23i+I1+Hüllen-Zielwerte
 - **PR #827** (v25-Toolkit + I1-Finalverifikation + Metrik-Updates) reviewen und mergen
 - **Playtest-Anker messen:** π_play 0,75, ALPHA_E 0,25, Serienlänge Ø ~3,9, Endursachen-Verteilung, Missions-Frequenz, Speed-Realitätscheck (413-L2-Effekt-Hebel)
-- **Edition 5:** Werte implementiert, noch nicht playtested; Balancing-Review ausstehend; Torpedo-Tags 554/555 folgen mit den Texten
+- **Edition 5:** Werte implementiert und balancing-korrigiert (19.12., PR [#1018](https://github.com/chrthom/outer-colonies/pull/1018)); Torpedo-Tags 554/555 mit den Edition-5-Texten ergänzt (PR [#1000](https://github.com/chrthom/outer-colonies/pull/1000)); noch nicht playtested
 - **Grafik-Reworks:** [#819](https://github.com/chrthom/outer-colonies/issues/819) (423), [#787](https://github.com/chrthom/outer-colonies/issues/787) (216); Release 3.2: [#825](https://github.com/chrthom/outer-colonies/issues/825)
 - **Bewusste Rest-Outlier** beobachten: 163 (einziger offener v23i-Fall), 348/436, 308/315/134, 228/102, Infra-T2-Spitzen; nach Playtest ggf. Feindosierung
 

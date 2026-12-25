@@ -220,7 +220,7 @@ export class Card554 extends EquipmentCard {
       {
         range: 2,
         damage: 9,
-        pointDefense: -4,
+        pointDefense: -3,
         shield: 0,
         armour: -4
       }
@@ -240,7 +240,7 @@ export class Card555 extends EquipmentCard {
       {
         range: 2,
         damage: 8,
-        pointDefense: -2,
+        pointDefense: -4,
         shield: -2,
         armour: -2
       }
@@ -250,6 +250,14 @@ export class Card555 extends EquipmentCard {
     return player.hand.length > 1
       ? player.cardStacks.filter(cs => cs.type == CardType.Hull && cs.profileMatches(this.profile))
       : [];
+  }
+  override onEnterGame(
+    player: Player,
+    target: CardStack,
+    cardStack: CardStack,
+    optionalParameters?: number[]
+  ) {
+    this.tributeHandCard(player, optionalParameters, uuid => player.discardHandCards(uuid));
   }
   override onEnterGameSelectableCardOptions(player: Player): number[] | undefined {
     return removeFirstMatchingElement(player.hand.slice(), cs => cs.card.id == this.id).map(c => c.card.id);

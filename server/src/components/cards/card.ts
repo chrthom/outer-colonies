@@ -13,6 +13,7 @@ import {
 import ActionPool from './action_pool';
 import Player from '../game_state/player';
 import TacticCard from './types/tactic_card';
+import { logger } from '../utils/logger';
 import { rules } from '../../shared/config/rules';
 
 export type CardRarity = 0 | 1 | 2 | 3 | 4 | 5;
@@ -89,6 +90,21 @@ export default abstract class Card {
   onEnterGameNumberOfSelectableCardOptions(player: Player): number {
     return 0;
   }
+  /**
+   * Checks whether the client-supplied optional parameters of a hand card play are a
+   * valid selection: exactly {@link onEnterGameNumberOfSelectableCardOptions} card ids,
+   * each one of the {@link onEnterGameSelectableCardOptions} for the given player (#1014).
+   */
+  hasValidEnterGameOptionalParameters(player: Player, optionalParameters: number[] | undefined): boolean {
+    const requiredCount = this.onEnterGameNumberOfSelectableCardOptions(player);
+    if (requiredCount == 0) return !optionalParameters || optionalParameters.length == 0;
+    const selectableOptions = this.onEnterGameSelectableCardOptions(player) ?? [];
+    return (
+      optionalParameters != undefined &&
+      optionalParameters.length == requiredCount &&
+      optionalParameters.every(id => selectableOptions.includes(id))
+    );
+  }
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onMissionCompletion(player: Player) {}
   abstract onEnterGame(
@@ -117,6 +133,24 @@ export default abstract class Card {
    */
   protected repairAllDamage(target: CardStack) {
     this.repairDamage(target, target.damage);
+  }
+  /**
+   * Resolves a tribute paid with a hand card selected via optional parameters
+   * and passes the UUID of the selected card to the given action.
+   */
+  protected tributeHandCard(
+    player: Player,
+    optionalParameters: number[] | undefined,
+    action: (uuid: string) => void
+  ) {
+    const cardId = optionalParameters?.[0];
+    if (cardId === undefined) return;
+    const handCardUUID = player.hand.find(cs => cs.card.id == cardId)?.uuid;
+    if (handCardUUID) action(handCardUUID);
+    else this.warnTributeNotFound();
+  }
+  protected warnTributeNotFound() {
+    logger.warn(`No card found for optional parameter when playing card '${this.name}'`);
   }
   protected additionalCardWhenDrawing(player: Player, ...cardTypes: CardSubtype[]) {
     const relevantCardDrawn = this.getDrawnCards(player).some(c =>

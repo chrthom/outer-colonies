@@ -12,3 +12,6 @@ node_modules/
 # Build
 dist/
 /npm-debug.log
+
+# Generated card data dumps (dev utility output, see dump_cards.ts)
+cards_dump.json

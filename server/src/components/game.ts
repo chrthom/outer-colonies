@@ -137,6 +137,10 @@ export function onHandCard(
     logger.warn(
       `${player.name} tried to play card ${handCard.card.name} on invalid target ${target.card.name}`
     );
+  } else if (!handCard.card.hasValidEnterGameOptionalParameters(player, optionalParameters)) {
+    logger.warn(
+      `${player.name} tried to play card ${handCard.card.name} with invalid selectable card options`
+    );
   } else {
     player.playHandCard(handCard, target, optionalParameters);
   }
