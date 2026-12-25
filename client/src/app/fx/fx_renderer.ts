@@ -741,7 +741,8 @@ export class FxRenderer {
   }
 
   private tweenRingToPosition(): void {
-    if (!this.ring || !this.targetRing) return;
+    // Ring 0 is a valid target, so the guard must not rely on truthiness.
+    if (!this.ring || this.targetRing == undefined) return;
     this.tween(
       this.ring,
       {

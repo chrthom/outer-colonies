@@ -22,13 +22,9 @@ export class FxService implements OnDestroy {
 
   constructor() {
     this.subscriptions.add(
-      this.gameSession.active$.subscribe(active => {
-        this.renderer?.setGameMode(active);
-        if (!active) {
-          // Back on the matchmaking view, the background resets to stars and sun.
-          this.renderer?.updateGameState(this.gameSession.state);
-        }
-      })
+      // Leaving the match resets the background to stars and sun via
+      // `setGameMode(false)`; no additional state application is needed.
+      this.gameSession.active$.subscribe(active => this.renderer?.setGameMode(active))
     );
     this.subscriptions.add(
       merge(this.gameSession.syncViewStep$, this.interaction.viewChanged$).subscribe(() => {

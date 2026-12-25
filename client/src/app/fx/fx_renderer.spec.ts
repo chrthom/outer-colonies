@@ -225,6 +225,40 @@ describe('FxRenderer', () => {
       expect(internal.isColonyOrb).toBeFalse();
     });
 
+    it('completes the ring transition to ring 0 and tweens the ring into position', () => {
+      const { renderer, runtime } = makeRenderer();
+      spyOn(Math, 'random').and.returnValue(0);
+      renderer.setGameMode(true);
+      const fireScheduled = () => runtime.scheduled.splice(0).forEach(entry => entry.callback());
+      const internal = () =>
+        renderer as unknown as { ring?: { x: number; scale: number }; targetRing?: number };
+
+      // Build phase: move to the player's colony orb so a colony orb is set.
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Build, playerIsActive: true }));
+      fireScheduled();
+      fireScheduled();
+      fireScheduled();
+      fireScheduled();
+      renderer.update(20000);
+      expect(internal().targetRing).toBeUndefined();
+
+      // Combat without raid: the random ring pick is ring 0 ("venus").
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Combat, playerIsActive: true }));
+      expect(internal().targetRing).toBe(0);
+      fireScheduled();
+      fireScheduled();
+      fireScheduled();
+      fireScheduled();
+      renderer.update(20000);
+
+      // The ring must be tweened from its small center creation placement to
+      // a visible position instead of staying at the creation placement.
+      const ring = internal().ring;
+      expect(ring).toBeDefined();
+      expect(ring!.x).toBeLessThan(0.5);
+      expect(ring!.scale).toBeGreaterThan(0.01);
+    });
+
     it('runs ambient combat effects only while combat is active', () => {
       const { renderer, runtime } = makeRenderer();
       renderer.setGameMode(true);
