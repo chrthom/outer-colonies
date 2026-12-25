@@ -222,7 +222,9 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
   private readonly stackComponentMap = new Map<string, CardStackComponent>();
   private damageNumberId = 0;
   private discardPileIds = { player: [] as number[], opponent: [] as number[] };
+  private destroyed = false;
 
+  /** Asset URL of the zone corner marker icon. */
   protected get zoneCornerUrl(): string {
     return this.assetPreloader.getZoneCornerUrl();
   }
@@ -240,8 +242,10 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    this.destroyed = true;
   }
 
+  /** Number of cards in the given player's hand. */
   protected handSize(ownedByPlayer: boolean): number {
     return this.session.getPlayerState(ownedByPlayer).hand.length;
   }
@@ -250,6 +254,10 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
     try {
       const preloadCardIds = this.session.gameParams?.preloadCardIds ?? [];
       await this.assetPreloader.preloadMatch(preloadCardIds);
+      // The board can be destroyed while card images load (player leaves the
+      // match during preload); a late continuation must not bind zombie
+      // subscriptions or restart the session the player just left.
+      if (this.destroyed) return;
       this.bindServices();
       this.session.startSession();
     } catch (err) {
@@ -496,19 +504,30 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
     });
   }
 
+  /**
+   * Spreads the player's hand fan around the hovered card. Opponent hand cards
+   * stay in place, as in the former board renderer.
+   */
   protected onHandCardHover(ownedByPlayer: boolean, index: number): void {
     if (!ownedByPlayer) return;
-    this.handComponents?.forEach(component => component.expandFromHover(index));
+    this.handComponents?.forEach(component => {
+      if (component.data.ownedByPlayer) component.expandFromHover(index);
+    });
   }
 
+  /** Collapses the player's hand fan back to its rest slots. */
   protected onHandCardLeave(): void {
-    this.handComponents?.forEach(component => component.collapseFromHover());
+    this.handComponents?.forEach(component => {
+      if (component.data.ownedByPlayer) component.collapseFromHover();
+    });
   }
 
+  /** Removes a stack whose departure flights all finished. */
   protected onStackDeparted(vm: StackVM): void {
     this.stacks = this.stacks.filter(s => s != vm);
   }
 
+  /** Removes a hand card whose discard/retract flight finished. */
   protected onHandCardDeparted(vm: HandCardVM): void {
     this.handCards = this.handCards.filter(h => h != vm);
   }

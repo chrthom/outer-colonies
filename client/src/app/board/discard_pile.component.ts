@@ -49,14 +49,17 @@ export class DiscardPileComponent {
 
   protected readonly cardBackId = constants.cardBackSideID;
 
+  /** Pile depth visual (1-4) for the discard pile size. */
   protected get pileSize(): number {
     return pileSizeFor(this.cardCount);
   }
 
+  /** Stage placement of the top discard card. */
   protected get placement() {
     return pilePlacement(this.ownedByPlayer, 'discardPile');
   }
 
+  /** Stage position of the discard pile size indicator. */
   protected get indicatorPosition() {
     return pileIndicatorPosition(this.ownedByPlayer, 'discardPile');
   }

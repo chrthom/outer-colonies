@@ -242,10 +242,12 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
     this.scheduler.schedule(animationConfig.duration.attack, () => this.applyHighlights());
   }
 
+  /** Reports the member card click as a card stack interaction. */
   protected onCardClick(card: ClientCard): void {
     this.interaction.clickCardStack(this.stack.uuid, card.uuid);
   }
 
+  /** Marks the stack hovered and expands it if hover expansion is enabled. */
   protected onCardPointerEnter(): void {
     if (this.departing) return;
     this.hovered = true;
@@ -254,15 +256,19 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
     }
   }
 
+  /** Collapses the stack back to its rest slots. */
   protected onCardPointerLeave(): void {
     if (this.departing) return;
     this.hovered = false;
     this.tweenEntries(false);
   }
 
+  /**
+   * Stage position of a card's retract button: while the stack is expanded the
+   * button follows the expanded slot; a critical button on a collapsed stack
+   * stays glued to its card.
+   */
   protected retractButtonPosition(entry: StackCardEntry): StagePoint {
-    // While the stack is expanded the button follows the expanded slot;
-    // a critical button on a collapsed stack stays glued to its card.
     const expand = this.hovered && this.expandableOnHover();
     const position = expand
       ? stackCardExpandedPosition(this.stack, entry.data.index)
@@ -273,14 +279,17 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
     };
   }
 
+  /** Whether the retract button is visible: hovered and expandable, or critical. */
   protected retractButtonShown(entry: StackCardEntry): boolean {
     return entry.data.insufficientEnergy || (this.hovered && this.expandableOnHover());
   }
 
+  /** Asset URL of the summary box background (red for warnings, blue otherwise). */
   protected boxImageUrl(warning?: boolean): string {
     return this.assetPreloader.getCardUtilUrl(`stack_info_box_${warning ? 'red' : 'blue'}`);
   }
 
+  /** Asset URL of an attribute icon. */
   protected iconUrl(icon: string): string {
     return this.assetPreloader.getAttributeUrl(icon);
   }

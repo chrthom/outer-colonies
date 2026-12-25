@@ -83,7 +83,12 @@ export interface ZoneMarker {
   color: 'player' | 'neutral' | 'opponent';
 }
 
-/** The five board zones with their captions and text colors. */
+/**
+ * The five board zones with their captions and text colors. The array order
+ * defines the per-zone corner index of `zoneCornerPlacements`, mirroring the
+ * former renderer's inset and depth tiers which grow with the zone's distance
+ * from the player (opponent orbit = 4, opponent colony = 5).
+ */
 export const ZONE_MARKERS: ZoneMarker[] = [
   {
     id: 'playerColony',
@@ -104,15 +109,15 @@ export const ZONE_MARKERS: ZoneMarker[] = [
     color: 'neutral'
   },
   {
-    id: 'opponentColony',
-    center: { x: 36.875, y: (133 / 1350) * 100 },
-    caption: 'Koloniezone',
-    color: 'opponent'
-  },
-  {
     id: 'opponentOrbit',
     center: { x: 36.875, y: (404 / 1350) * 100 },
     caption: 'Orbitale Zone',
+    color: 'opponent'
+  },
+  {
+    id: 'opponentColony',
+    center: { x: 36.875, y: (133 / 1350) * 100 },
+    caption: 'Koloniezone',
     color: 'opponent'
   }
 ];

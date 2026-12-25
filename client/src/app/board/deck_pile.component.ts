@@ -77,14 +77,17 @@ export class DeckPileComponent {
 
   protected readonly cardBackId = constants.cardBackSideID;
 
+  /** Pile depth visual (1-4) for the remaining deck size. */
   protected get pileSize(): number {
     return pileSizeFor(this.deckSize);
   }
 
+  /** Stage placement of the deck card. */
   protected get placement(): CardPlacement {
     return pilePlacement(this.ownedByPlayer, 'deck');
   }
 
+  /** Stage position of the deck size indicator. */
   protected get indicatorPosition() {
     return pileIndicatorPosition(this.ownedByPlayer, 'deck');
   }

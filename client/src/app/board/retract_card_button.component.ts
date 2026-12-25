@@ -85,14 +85,17 @@ export class RetractCardButtonComponent {
   private readonly interaction = inject(GameInteractionService);
   private readonly assetPreloader = inject(AssetPreloaderService);
 
+  /** CSS transform placing the button at its stage position. */
   protected get transform(): string {
     return `translate3d(${this.position.x}cqw, ${this.position.y}cqh, 0)`;
   }
 
+  /** Asset URL of the retract button icon. */
   protected get iconUrl(): string {
     return this.assetPreloader.getIconUrl('retract_card');
   }
 
+  /** Reports the retract intent for the button's card. */
   protected onClick(): void {
     this.interaction.retractCard(this.stackUUID, this.cardUUID);
   }

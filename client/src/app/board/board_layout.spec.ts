@@ -261,6 +261,15 @@ describe('board_layout', () => {
       expect(topRight.position.x).toBeLessThan(bottomRight.position.x);
       expect(topLeft.position.y).toBeLessThan(bottomLeft.position.y);
     });
+
+    it('insets and depths the opponent colony zone like the farthest zone, as in the former renderer', () => {
+      const zoneOf = (id: string) => zoneCornerPlacements(ZONE_MARKERS.find(z => z.id == id)!);
+      const [colonyTopLeft, , , colonyBottomRight] = zoneOf('opponentColony');
+      const [orbitTopLeft, , , orbitBottomRight] = zoneOf('opponentOrbit');
+
+      expect(colonyTopLeft.position.x).toBeGreaterThan(orbitTopLeft.position.x);
+      expect(colonyBottomRight.depth).toBeGreaterThan(orbitBottomRight.depth);
+    });
   });
 
   describe('constants', () => {

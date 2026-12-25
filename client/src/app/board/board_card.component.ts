@@ -135,18 +135,22 @@ export class BoardCardComponent implements OnChanges {
   protected placed = false;
   private animation?: Animation;
 
+  /** Asset URL of the card face image. */
   get faceUrl(): string {
     return this.assetPreloader.getCardImageUrl(this.cardId);
   }
 
+  /** Asset URL of the pile depth image under the card. */
   get pileUrl(): string {
     return this.assetPreloader.getCardUtilUrl(`pile_${this.pileSize}`);
   }
 
+  /** Asset URL of the card face cutout mask. */
   get maskUrl(): string {
     return this.assetPreloader.getCardUtilUrl(this.cropped ? 'mask_small' : 'mask');
   }
 
+  /** Asset URL of the card glow overlay mask. */
   get glowUrl(): string {
     return this.assetPreloader.getCardUtilUrl(this.cropped ? 'glow_small' : 'glow');
   }
@@ -279,6 +283,7 @@ export class BoardCardComponent implements OnChanges {
     }
   }
 
+  /** Emits the card click on the primary (left) pointer button. */
   protected onPointerDown(event: PointerEvent): void {
     if (!this.interactive) return;
     if (event.button == 0) {
@@ -286,6 +291,7 @@ export class BoardCardComponent implements OnChanges {
     }
   }
 
+  /** Opens the zoomed card preview on right-click and keeps it at the pointer. */
   protected onContextMenu(event: MouseEvent): void {
     if (!this.enableZoom || !this.interactive) return;
     event.preventDefault();
@@ -293,12 +299,14 @@ export class BoardCardComponent implements OnChanges {
     this.interaction.toggleZoomCard(this.cardId, percent.x, percent.y);
   }
 
+  /** Moves the zoomed card preview with the pointer. */
   protected onPointerMove(event: PointerEvent): void {
     if (!this.enableZoom || !this.interactive) return;
     const percent = this.percentFromPoint(event.clientX, event.clientY);
     this.interaction.updateZoomCardPosition(percent.x, percent.y);
   }
 
+  /** Hides the zoomed card preview when the pointer leaves the card. */
   protected onPointerLeave(): void {
     this.cardPointerLeave.emit();
     if (!this.enableZoom || !this.interactive) return;
@@ -318,6 +326,7 @@ export class BoardCardComponent implements OnChanges {
     return new DOMRect(0, 0, globalThis.innerWidth || 1, globalThis.innerHeight || 1);
   }
 
+  /** Converts a viewport point into stage-relative percentages. */
   protected percentFromPoint(clientX: number, clientY: number): { x: number; y: number } {
     const rect = this.stageRect();
     return {

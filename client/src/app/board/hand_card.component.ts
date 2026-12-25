@@ -148,6 +148,10 @@ export class HandCardComponent implements OnChanges, AfterViewInit {
     return this.card?.getPlacement();
   }
 
+  /**
+   * Clicks the hand card: dismisses the maximized tactic preview, or reports
+   * the regular hand card click intent.
+   */
   protected onCardClick(): void {
     if (this.maximizedCardId != undefined) {
       this.cardClick.emit();
@@ -166,7 +170,10 @@ export class HandCardComponent implements OnChanges, AfterViewInit {
     this.applyPendingTarget();
   }
 
-  /** Starts the queued placement animation if the card component exists yet. */
+  /**
+   * Starts the queued placement animation once the card component exists;
+   * before that the target stays queued for the first view init.
+   */
   private applyPendingTarget(): void {
     if (!this.pendingTarget || !this.card) return;
     const target = this.pendingTarget;

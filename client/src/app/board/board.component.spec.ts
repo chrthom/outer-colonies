@@ -215,6 +215,35 @@ describe('BoardComponent', () => {
     expect(String(frames[0]['transform'])).toContain('translate3d(98.75cqw');
   });
 
+  it('spreads only the player hand fan on hover, leaving opponent hand cards in place', async () => {
+    applyState(
+      stateWith({
+        player: {
+          ...emptyClientState.player,
+          hand: [makeHandCard({ index: 0 }), makeHandCard({ index: 1 })]
+        },
+        opponent: {
+          ...emptyClientState.opponent,
+          hand: [makeHandCard({ index: 0, ownedByPlayer: false })]
+        }
+      })
+    );
+    await finishAllAnimations();
+    fixture.detectChanges();
+
+    const handEls = Array.from(root().querySelectorAll<HTMLElement>('app-hand-card'));
+    // Player hand cards render before opponent hand cards.
+    const playerBoardCard = handEls[0].querySelector<HTMLElement>('.board-card')!;
+    const opponentBoardCard = handEls[handEls.length - 1].querySelector<HTMLElement>('.board-card')!;
+
+    handEls[0].querySelector<HTMLElement>('.card-face')!.dispatchEvent(new PointerEvent('pointerenter'));
+
+    const runningAnimations = (element: HTMLElement) =>
+      element.getAnimations().filter(animation => animation.playState != 'finished');
+    expect(runningAnimations(playerBoardCard).length).toBeGreaterThan(0);
+    expect(runningAnimations(opponentBoardCard).length).toBe(0);
+  });
+
   it('flies discarded hand cards to the discard pile and removes them after landing', async () => {
     const discarded = makeHandCard({ uuid: 'discard-me', cardId: 7, index: 0 });
     applyState(stateWith({ player: { ...emptyClientState.player, hand: [discarded], deckSize: 10 } }));
@@ -345,5 +374,48 @@ describe('BoardComponent', () => {
     fixture.detectChanges();
 
     expect(stackElements().length).toBe(0);
+  });
+});
+
+describe('BoardComponent destroyed during preload', () => {
+  let socket: SocketStub;
+  let resolveLoad: (image: HTMLImageElement | undefined) => void;
+
+  beforeEach(() => {
+    socket = makeSocketStub();
+    // All image loads share one deferred promise the spec resolves by hand.
+    const pendingLoad = new Promise<HTMLImageElement | undefined>(resolve => {
+      resolveLoad = resolve;
+    });
+    TestBed.configureTestingModule({
+      imports: [BoardComponent],
+      providers: [
+        { provide: SocketService, useValue: socket },
+        { provide: SchedulerService, useValue: makeManualScheduler() },
+        { provide: IMAGE_LOADER, useValue: () => pendingLoad },
+        {
+          provide: FxService,
+          useValue: {
+            burstAt: () => {},
+            gameOverBurst: () => {},
+            attach: () => {},
+            detach: () => {},
+            resize: () => {}
+          }
+        }
+      ]
+    });
+    TestBed.inject(GameSessionService).initMatch({ preloadCardIds: [1] });
+  });
+
+  it('does not bind services or start the session when destroyed mid-preload', async () => {
+    const fixture = TestBed.createComponent(BoardComponent);
+    fixture.detectChanges(); // starts the async board setup and the pending preload
+    fixture.destroy(); // the player leaves the match while card images are still loading
+
+    resolveLoad(new Image()); // the preload finishes after the board is gone
+    await new Promise(resolve => setTimeout(resolve, 0)); // runs the late continuation
+
+    expect(socket.emitReady).not.toHaveBeenCalled();
   });
 });
