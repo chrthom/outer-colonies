@@ -880,8 +880,9 @@ export class FxRenderer {
       remaining: count,
       params: {
         key: `flare_${this.randomElement(conf.colors)}`,
-        speedMaxX: conf.maxSpeed.x,
-        speedMaxY: conf.maxSpeed.y,
+        // Particle speed scales with the explosion size, as in the former renderer.
+        speedMaxX: conf.maxSpeed.x * scale,
+        speedMaxY: conf.maxSpeed.y * scale,
         speedMinFraction: 0,
         gravityX: 0,
         gravityY: 0,

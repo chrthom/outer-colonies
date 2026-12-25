@@ -1,4 +1,5 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { AssetPreloaderService } from '../services/asset_preloader_service';
 import { GameInteractionService } from '../services/game_interaction_service';
 import { CardPlacement } from './board_layout';
@@ -235,9 +236,12 @@ export class BoardCardComponent implements OnChanges {
         // Clear the forwards fill so the committed style transform takes over.
         animation.cancel();
       })
-      .catch(() => {
+      .catch(err => {
         // Deliberate degradation: the flight was cancelled (superseded or
         // destroyed), so no commit happens and no onComplete runs.
+        if (environment.stage !== 'production') {
+          console.warn(`Board card flight animation was cancelled: ${err}`);
+        }
       });
   }
 
@@ -265,9 +269,12 @@ export class BoardCardComponent implements OnChanges {
         angle: decomposed.angleDeg,
         depth: this.placement.depth
       };
-    } catch {
+    } catch (err) {
       // Mid-flight recovery is a visual polish fallback; the last committed
       // placement is an acceptable degradation if the DOM is not measurable.
+      if (environment.stage !== 'production') {
+        console.warn(`Failed to recover mid-flight card placement: ${err}`);
+      }
       return this.placement;
     }
   }
