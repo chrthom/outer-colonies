@@ -285,7 +285,10 @@ verifies the claim against reality (head SHA moved) before relying on it.
 - **Push safety**: branch protection on `main` (no direct pushes, no force-push, PRs only).
 - **Per-role tokens**: fine-grained PAT, this repo only, `contents:write` +
   `pull-requests:write` for implementer/fixer; the reviewer job posts its review from the
-  workflow step (not the agent), so its agent run can use a read-only environment.
+  workflow step (not the agent), so its agent's `gh` runs read-only (`DEV_LOOP_TOKEN_READONLY`
+  when defined). The reviewer's step-6 self-fix pushes go through `git` alone — the checkout's
+  origin remote carries the write PAT — so the agent's GitHub *API* surface stays read-only
+  while its *push* surface is exactly the self-fix commits.
 - **PAT rule (critical)**: all dev-loop posts (reviews, comments, pushes, label changes) use
   the PAT, **never** `GITHUB_TOKEN` — events created by `GITHUB_TOKEN` do not trigger further
   workflows (GitHub recursion guard); the PAT keeps the chain alive.
@@ -315,6 +318,19 @@ verifies the claim against reality (head SHA moved) before relying on it.
   always find one new nit on a non-trivial PR and re-enter the fix cycle on a converged
   head (observed on PRs #115 and #117: eight strictly-converging rounds each hit the
   iteration cap because the zero-nit `CLEAN` bar made the goalposts move every round).
+- **Reviewer self-fix (step 6)**: when *every* finding is a safely self-fixable `nit` or
+  `minor` (`needs_human: false`), the reviewer fixes them itself, pushes to the PR branch
+  and ends `CLEAN` with empty findings — saving the full fixer round plus CI cycle a lone
+  `minor` used to cost. No state-machine change is needed: the reviewer's own push moves
+  the head, so the existing stale-head re-dispatch discards its verdict and a *fresh*
+  reviewer instance re-reviews the new head — the self-grade never certifies itself, the
+  fresh round does. In every other case (any `blocker`/`major`/`needs_human`, or a finding
+  not confidently fixable) the reviewer stays read-only and reports everything; partial
+  self-fixes are forbidden because a push with findings remaining would race the fixer's
+  pushes on the same branch. Convergence caveat: unlike reported nits (which never cause a
+  round), a self-fixed nit costs one verifying re-review — the continuity rules dampen
+  new-nit discovery and the iteration cap bounds the worst case, but a self-fix ping-pong
+  on a converged head is the failure mode to watch in the first live runs.
 - **Continuity across review rounds (reviewer)**: each round reads the prior marker reviews
   and the fixer's inline replies (`pulls/<N>/comments`, threaded by `in_reply_to_id`). A
   fixed finding is verified and dropped; a finding the fixer declined with a rationale is
@@ -487,8 +503,9 @@ steps:
             `--output streaming` writes live JSON history entries to `out/stream.ndjson`
             while `--output-dir out` writes `out/export.json` and copies the session
             journal to `out/session/`. Job-local `$VIBE_HOME/config.toml` disables CI
-            update checks/telemetry and registers `zai-glm-5-3` with Mistral's model-card
-            pricing so `--model` always resolves and `export.json` reports `cost_usd`.
+            update checks/telemetry and registers the role's model (`zai-glm-5-3` /
+            `mistral-5-flash`, each with its Mistral model-card pricing) so `--model`
+            always resolves and `export.json` reports `cost_usd`.
             `VIBE_VERSION` is pinned and verified via `vibe --version`.)
   - uses: actions/upload-artifact@v5     # out/ -> export.json, session/, stream.ndjson,
                                          # vibe.stderr, <role>.rendered.md
@@ -511,7 +528,12 @@ needs review-writing API access.
 
 ## Budgets and parameters
 
-Every role job pins `VIBE_VERSION` (`3.1.5`) and `VIBE_MODEL` (`zai-glm-5-3`). Turn, token and
+Every role job pins `VIBE_VERSION` (`3.1.5`), its role model and its thinking level
+(`--thinking`, added 2026-12-25): implementer `zai-glm-5-3` + `high`, reviewer
+`zai-glm-5-3` + `max` (the adversarial role gets the deepest reasoning), fixer
+`mistral-5-flash` + `high` (mechanical minimal-fix work on a cheap fast model; watch the
+first live rounds — a broken fix costs an extra review+CI cycle, so revert to
+`zai-glm-5-3` if the flash fixer's fixes regress). Turn, token and
 time limits are enforced natively by Vibe programmatic mode (`--max-turns`, `--max-tokens`,
 `--time-limit`, stopping with exit code `3` and outcome `turn_limit` / `token_limit` /
 `deadline` — never `--max-price`, which is omitted until plan-key pricing semantics are
@@ -521,7 +543,7 @@ outer wall-clock backstops:
 | Role                              | `MAX_TURNS` (`--max-turns`) | `MAX_TOKENS` (`--max-tokens`, prompt + completion) | `TIME_LIMIT_SEC` (`--time-limit`) | job `timeout-minutes` | Rationale                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------------------- | --------------------------- | -------------------------------------------------- | --------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | implementer                       | 300                         | 10M                                                | 5400                              | 105                   | the heaviest role: reads issue + AGENTS.md, full src, writes code + tests, runs build/test/lint. Calibrated 2026-12-05 from the #983 budget stop (6M raw tokens in 19 min, ~70k tokens/step from a ~140k-token context, 86/800 steps — raw tokens count cached re-sends, so the token cap is runaway insurance, not a cost guard); honest runs so far: 27–137 steps / 615k–1.56M tokens, so the 300-turn cap is the loop/runaway guard and the 90-min deadline remains the real constraint |
-| reviewer                          | 300                         | 10M                                                 | 3600                              | 75                    | read-only but adversarial: reads diff + linked issue + prior reviews, runs build/test/lint once; calibrate from `export.json` artifacts; token cap calibrated 2026-12-05: `4M` → `10M` after the #978 reviewer budget stop (132 steps, 4.26M tokens, $1.06, on a 128-file migration PR)                                                                                                                                                                                                                                  |
+| reviewer                          | 300                         | 10M                                                 | 3600                              | 75                    | adversarial (with the step-6 self-fix exception): reads diff + linked issue + prior reviews, runs build/test/lint once; calibrate from `export.json` artifacts; token cap calibrated 2026-12-05: `4M` → `10M` after the #978 reviewer budget stop (132 steps, 4.26M tokens, $1.06, on a 128-file migration PR)                                                                                                                                                                                                                                  |
 | fixer (incl. conflict resolution) | 300                         | 10M                                                 | 3600                              | 75                    | scoped to one review's findings and/or one conflict; usually well under; token cap aligned with the reviewer's `10M` (2026-12-05) — a fix round on a large PR reads the same bulk. Conflict resolution is bounded work; a conflict-heavy run that cannot finish stops with `WALL:` like anything else                                                                                                                                                                             |
 
 **Token semantics change**: Vibe's `--max-tokens` counts raw cumulative **prompt + completion
