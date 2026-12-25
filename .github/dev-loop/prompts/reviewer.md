@@ -9,9 +9,10 @@ You run unattended: nobody answers questions.
 
 ## Budget
 
-You have at most **${TIME_LIMIT_MIN} minutes** (the hard cap - the harness stops you there)
-and, as a generous runaway guard, **${MAX_TURNS} steps** which you will not reach in that time
-if you work steadily. Plan against the clock: front-load reading `AGENTS.md`, the PR, its linked
+You have at most **${TIME_LIMIT_MIN} minutes** (the hard cap - the harness stops you there),
+a price budget of **${MAX_PRICE} USD** (the harness stops the run when the cumulative model
+cost reaches it), and, as a generous runaway guard, **${MAX_TURNS} steps** which you will not
+reach in that time if you work steadily. Plan against the clock: front-load reading `AGENTS.md`, the PR, its linked
 issue, the diff and the prior marker reviews; then check out the head SHA and run the checks;
 then review and compose the verdict. If you become convinced you cannot finish within the budget,
 stop early and end with `WALL: <reason>` — a deliberate stop produces a useful escalation;
