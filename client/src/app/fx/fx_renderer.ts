@@ -580,11 +580,14 @@ export class FxRenderer {
 
   private scheduleRandomEvents(): void {
     this.schedule(backgroundConfig.animation.randomEventInterval, () => {
+      // A callback scheduled during a match can fire after setGameMode(false)
+      // reset the scene; don't animate the matchmaking background then.
+      if (!this.gameMode) return;
       if (!this.targetRing) {
         this.animateRandomObjects();
         this.animateRandomCombatEffects();
       }
-      if (this.gameMode) this.scheduleRandomEvents();
+      this.scheduleRandomEvents();
     });
   }
 

@@ -2,9 +2,11 @@ import { StagePoint } from './board_layout';
 
 /**
  * CSS transform template for a board card. A per-card `perspective()` gives
- * the rotated card face its foreshortening; `translate3d` positions it in
- * stage-relative units; the trailing `translate(-50%, -50%)` centers it on
- * the target point, and `scale` grows the card around that point.
+ * the rotated card face its foreshortening and `translate3d` positions it in
+ * stage-relative units. The `translate(-50%, -50%)` centering shift sits
+ * between the positioning and the linear functions, so `scale`, `rotateX` and
+ * `rotateZ` grow and turn the card around the target point instead of
+ * rotating and scaling the centering offset itself.
  */
 export function buildCardTransform(
   position: StagePoint,
@@ -14,7 +16,7 @@ export function buildCardTransform(
 ): string {
   return (
     `perspective(2400px) translate3d(${position.x}cqw, ${position.y}cqh, 0) ` +
-    `scale(${scale}) rotateX(${tiltDeg}deg) rotateZ(${angleDeg}deg) translate(-50%, -50%)`
+    `translate(-50%, -50%) scale(${scale}) rotateX(${tiltDeg}deg) rotateZ(${angleDeg}deg)`
   );
 }
 

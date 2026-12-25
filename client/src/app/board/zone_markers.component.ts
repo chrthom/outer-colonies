@@ -45,10 +45,12 @@ import { zoneCornerPlacements, ZoneMarker, ZONE_MARKERS } from './board_layout';
       height: var(--oc-corner-size);
       // The perspective() function must be part of the transform chain: the
       // standalone perspective property only affects children and would leave
-      // the corner's own rotateX without foreshortening.
+      // the corner's own rotateX without foreshortening. The centering
+      // translate sits before the rotations so they turn the corner around
+      // the target point instead of rotating the centering offset itself.
       transform: perspective(2400px)
-        translate3d(calc(var(--corner-x) * 1cqw), calc(var(--corner-y) * 1cqh), 0)
-        rotateX(var(--oc-zone-tilt)) rotateZ(calc(var(--corner-angle) * 1deg)) translate(-50%, -50%);
+        translate3d(calc(var(--corner-x) * 1cqw), calc(var(--corner-y) * 1cqh), 0) translate(-50%, -50%)
+        rotateX(var(--oc-zone-tilt)) rotateZ(calc(var(--corner-angle) * 1deg));
       background-color: var(--oc-color-neutral);
       mask-image: var(--oc-zone-corner-icon);
       mask-size: 100% 100%;

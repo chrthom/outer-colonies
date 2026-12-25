@@ -132,7 +132,7 @@ const DAMAGE_KEYS: Array<{ key: 'pointDefense' | 'shield' | 'armour' | 'damage';
           class="damage-number"
           [style.color]="n.color"
           [style.transform]="
-            'translate3d(' + n.position.x + 'cqw, ' + n.position.y + 'cqh, 0) translate(-50%, 0)'
+            'translate3d(' + n.position.x + 'cqw, ' + n.position.y + 'cqh, 0) translate(-50%, -100%)'
           "
           >{{ n.value }}</span
         >

@@ -63,7 +63,6 @@ export interface CardAnimationOptions {
       top: 0;
       width: var(--oc-card-width);
       height: var(--oc-card-height);
-      perspective: 2400px;
       visibility: hidden;
       pointer-events: none;
       transform: translate3d(-200cqw, 0, 0);

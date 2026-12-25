@@ -143,6 +143,76 @@ describe('BoardCardComponent', () => {
     expect(card.getPlacement().position.x).toBe(80);
   });
 
+  it('renders the card centered on the target point regardless of angle and scale', () => {
+    // Without the board ancestor the card size vars are undefined, so set a
+    // real size to make a misplaced centering translate observable.
+    fixture.nativeElement.style.setProperty('--oc-card-width', '100px');
+    fixture.nativeElement.style.setProperty('--oc-card-height', '200px');
+    const target = { x: 50, y: 25 };
+    card.applyPlacement({ position: target, scale: 2.4, tilt: 0, angle: 180, depth: 1 });
+
+    // A zero-size probe at the bare target position resolves the same cqw/cqh
+    // units, giving the expected center in pixels independent of viewport size.
+    const probe = document.createElement('div');
+    probe.style.position = 'absolute';
+    probe.style.left = '0';
+    probe.style.top = '0';
+    probe.style.transform = `translate3d(${target.x}cqw, ${target.y}cqh, 0)`;
+    fixture.nativeElement.appendChild(probe);
+
+    const cardRect = cardElement.getBoundingClientRect();
+    const probeRect = probe.getBoundingClientRect();
+    probe.remove();
+
+    expect((cardRect.left + cardRect.right) / 2).toBeCloseTo((probeRect.left + probeRect.right) / 2, 0);
+    expect((cardRect.top + cardRect.bottom) / 2).toBeCloseTo((probeRect.top + probeRect.bottom) / 2, 0);
+  });
+
+  it('recovers the interpolated placement when a flight is superseded mid-air', async () => {
+    const first: CardPlacement = { position: { x: 80, y: 10 }, scale: 1, tilt: 5, angle: 0, depth: 50 };
+    const second: CardPlacement = { position: { x: 20, y: 70 }, scale: 1.14, tilt: 10, angle: 90, depth: 60 };
+    let firstCompleted = false;
+    let secondCompleted = false;
+
+    card.animateTo(first, { duration: 1000, easing: 'linear', onComplete: () => (firstCompleted = true) });
+
+    const flight = cardElement.getAnimations()[0];
+    flight.pause();
+    flight.currentTime = 500;
+
+    // Halfway through the linear flight the placement is interpolated between
+    // the initial placement (10, 20, tilt 30, angle 5) and the first target.
+    const mid = card.getPlacement();
+    expect(mid.position.x).toBeGreaterThan(10);
+    expect(mid.position.x).toBeLessThan(80);
+    expect(mid.position.y).toBeGreaterThan(10);
+    expect(mid.position.y).toBeLessThan(20);
+    expect(mid.scale).toBeCloseTo(1, 3);
+    expect(mid.tilt).toBeCloseTo(17.5, 1);
+    expect(mid.angle).toBeCloseTo(2.5, 1);
+
+    card.animateTo(second, { duration: 550, onComplete: () => (secondCompleted = true) });
+
+    // The superseding flight starts from the recovered mid-flight placement:
+    // at its start the recovered placement matches the mid-flight one.
+    const superseding = cardElement.getAnimations()[0];
+    superseding.pause();
+    superseding.currentTime = 0;
+    const restarted = card.getPlacement();
+    expect(Math.abs(restarted.position.x - mid.position.x)).toBeLessThan(1);
+    expect(Math.abs(restarted.position.y - mid.position.y)).toBeLessThan(1);
+    expect(restarted.scale).toBeCloseTo(mid.scale, 3);
+    expect(restarted.tilt).toBeCloseTo(mid.tilt, 3);
+    expect(restarted.angle).toBeCloseTo(mid.angle, 3);
+
+    await finishAnimations(cardElement);
+
+    expect(firstCompleted).toBeFalse();
+    expect(secondCompleted).toBeTrue();
+    expect(card.getPlacement().position.x).toBe(20);
+    expect(card.getPlacement().position.y).toBe(70);
+  });
+
   it('emits cardClick on left pointerdown', () => {
     const face = cardElement.querySelector<HTMLElement>('.card-face')!;
     face.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));

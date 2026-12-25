@@ -128,7 +128,9 @@ export const ZONE_MARKERS: ZoneMarker[] = [
  *
  * The corners form a trapezoid whose top edge is inset further than the bottom
  * edge, and inner zones (closer to the stage center) are drawn behind outer
- * zones, mirroring the former 3D corner offsets.
+ * zones. The former 3D corner offsets tied exactly where adjacent zones'
+ * corners overlap; the (index + 1) * 10 ladder resolves those former junction
+ * ties in a fixed direction rather than mirroring a former order.
  */
 export function zoneCornerPlacements(
   zone: ZoneMarker
