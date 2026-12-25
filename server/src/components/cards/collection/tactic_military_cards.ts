@@ -254,7 +254,7 @@ export class Card501 extends TacticCard {
       {
         range: 0,
         damage: 24,
-        pointDefense: -5,
+        pointDefense: -6,
         shield: -3,
         armour: -4
       }
@@ -280,7 +280,7 @@ export class Card504 extends TacticCard {
         range: 0,
         damage: 28,
         pointDefense: 0,
-        shield: 0,
+        shield: -8,
         armour: 6
       }
     );
@@ -316,9 +316,9 @@ export class Card532 extends TacticCard {
       {},
       {
         range: 1,
-        damage: 5,
+        damage: 8,
         pointDefense: 0,
-        shield: 0,
+        shield: -8,
         armour: -3
       }
     );
