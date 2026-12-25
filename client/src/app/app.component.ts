@@ -11,9 +11,9 @@ import { GameSessionService } from './services/game_session_service';
 import { MatchmakingService } from './services/matchmaking_service';
 import { SERVICE_REGISTRY_KEYS } from './services/service_registry';
 import { SocketService } from './socket_service';
-import { GameHudComponent } from './ui/game_hud.component';
-import { MatchmakingOverlayComponent } from './ui/matchmaking_overlay.component';
-import { OptionPickerComponent } from './ui/option_picker.component';
+import { GameHudComponent } from './ui/game/game_hud/game_hud.component';
+import { MatchmakingOverlayComponent } from './ui/matchmaking/matchmaking_overlay/matchmaking_overlay.component';
+import { OptionPickerComponent } from './ui/game/option_picker/option_picker.component';
 
 @Component({
   selector: 'app-root',
