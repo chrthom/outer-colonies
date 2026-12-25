@@ -29,7 +29,7 @@ role workflow (reviewer / fixer / implementer)
   job:      checkout → Node 22 → npm ci → render prompt (budget injected) →
             timeout --signal=TERM --kill-after=60 <time-limit+120> \
               vibe --prompt-file out/<role>.rendered.md --auto-approve --trust \
-              --model "$VIBE_MODEL" --max-turns "$MAX_TURNS" --max-tokens "$MAX_TOKENS" \
+              --model "$VIBE_MODEL" --max-turns "$MAX_TURNS" --max-price "$MAX_PRICE" \
               --time-limit "$TIME_LIMIT_SEC" --output streaming --output-dir out
   post-step: deterministic state machine from out/export.json + out/stream.ndjson + out/vibe.stderr
              (labels, escalation, failure classification)
@@ -194,7 +194,7 @@ Non-events by design:
 | fixer       | outcome `FIXED` with an unknown head (freshness poll failed on either side)     | chain the reviewer as if the head were unchanged + `::warning` (fail open; a genuinely pushed fix is covered by its own `synchronize`)                                   |
 | fixer       | outcome `WALL:`/budget stop                                                     | label `needs-human` + escalation comment                                                                                                                                 |
 | implementer | outcome `finished`                                                              | open a **ready** PR (`Closes #<N>`) with the `dev-loop` label; `ready_for_review` fires the first review                                                                 |
-| implementer | outcome `NO_PR`                                                                 | comment questions on the issue + label `needs-human`                                                                                                                     |
+| implementer | outcome `NO_PR`                                                                 | comment questions or a split proposal on the issue + label `needs-human` (a split proposal is the designed outcome for an issue too large for one PR-sized change)       |
 
 Clean-label & `In review` lifecycle caveat: both signals are driven by review/CI activity —
 `clean` + `In review` are set on a `CLEAN` verdict, and `In progress` is restored whenever a new
@@ -266,7 +266,7 @@ verifies the claim against reality (head SHA moved) before relying on it.
   since the last escalation comment (per escalation epoch). At `MAX_ITERATIONS` (8), it
   deterministically labels `needs-human`, posts the escalation, dispatches nothing. Agents
   cannot see or negotiate the cap.
-- **Per-run budgets**: turn cap (`--max-turns`), token cap (`--max-tokens`), and deadline
+- **Per-run budgets**: turn cap (`--max-turns`), price cap (`--max-price`), and deadline
   (`--time-limit`) enforced natively by Vibe on every role run (plus `timeout(1)` and the job
   `timeout-minutes` as outer wall-clock backstops); a budget stop escalates instead of chaining.
 - **Fixer completes only on `FIXED`**: `WALL:` or a limit-stop breaks the cycle; a successful
@@ -285,7 +285,10 @@ verifies the claim against reality (head SHA moved) before relying on it.
 - **Push safety**: branch protection on `main` (no direct pushes, no force-push, PRs only).
 - **Per-role tokens**: fine-grained PAT, this repo only, `contents:write` +
   `pull-requests:write` for implementer/fixer; the reviewer job posts its review from the
-  workflow step (not the agent), so its agent run can use a read-only environment.
+  workflow step (not the agent), so its agent's `gh` runs read-only (`DEV_LOOP_TOKEN_READONLY`
+  when defined). The reviewer's step-6 self-fix pushes go through `git` alone — the checkout's
+  origin remote carries the write PAT — so the agent's GitHub *API* surface stays read-only
+  while its *push* surface is exactly the self-fix commits.
 - **PAT rule (critical)**: all dev-loop posts (reviews, comments, pushes, label changes) use
   the PAT, **never** `GITHUB_TOKEN` — events created by `GITHUB_TOKEN` do not trigger further
   workflows (GitHub recursion guard); the PAT keeps the chain alive.
@@ -315,6 +318,19 @@ verifies the claim against reality (head SHA moved) before relying on it.
   always find one new nit on a non-trivial PR and re-enter the fix cycle on a converged
   head (observed on PRs #115 and #117: eight strictly-converging rounds each hit the
   iteration cap because the zero-nit `CLEAN` bar made the goalposts move every round).
+- **Reviewer self-fix (step 6)**: when *every* finding is a safely self-fixable `nit` or
+  `minor` (`needs_human: false`), the reviewer fixes them itself, pushes to the PR branch
+  and ends `CLEAN` with empty findings — saving the full fixer round plus CI cycle a lone
+  `minor` used to cost. No state-machine change is needed: the reviewer's own push moves
+  the head, so the existing stale-head re-dispatch discards its verdict and a *fresh*
+  reviewer instance re-reviews the new head — the self-grade never certifies itself, the
+  fresh round does. In every other case (any `blocker`/`major`/`needs_human`, or a finding
+  not confidently fixable) the reviewer stays read-only and reports everything; partial
+  self-fixes are forbidden because a push with findings remaining would race the fixer's
+  pushes on the same branch. Convergence caveat: unlike reported nits (which never cause a
+  round), a self-fixed nit costs one verifying re-review — the continuity rules dampen
+  new-nit discovery and the iteration cap bounds the worst case, but a self-fix ping-pong
+  on a converged head is the failure mode to watch in the first live runs.
 - **Continuity across review rounds (reviewer)**: each round reads the prior marker reviews
   and the fixer's inline replies (`pulls/<N>/comments`, threaded by `in_reply_to_id`). A
   fixed finding is verified and dropped; a finding the fixer declined with a rationale is
@@ -472,7 +488,7 @@ steps:
   - run: render .github/dev-loop/prompts/<role>.md with the budget values, then:
         timeout --signal=TERM --kill-after=60 "$((TIME_LIMIT_SEC + 120))" \
           vibe --prompt-file "out/<role>.rendered.md" --auto-approve --trust \
-          --model "$VIBE_MODEL" --max-turns "$MAX_TURNS" --max-tokens "$MAX_TOKENS" \
+          --model "$VIBE_MODEL" --max-turns "$MAX_TURNS" --max-price "$MAX_PRICE" \
           --time-limit "$TIME_LIMIT_SEC" --output streaming --output-dir out \
           > out/stream.ndjson 2> out/vibe.stderr
         env:
@@ -487,8 +503,9 @@ steps:
             `--output streaming` writes live JSON history entries to `out/stream.ndjson`
             while `--output-dir out` writes `out/export.json` and copies the session
             journal to `out/session/`. Job-local `$VIBE_HOME/config.toml` disables CI
-            update checks/telemetry and registers `zai-glm-5-3` with Mistral's model-card
-            pricing so `--model` always resolves and `export.json` reports `cost_usd`.
+            update checks/telemetry and registers the role's model (`zai-glm-5-3` /
+            `mistral-5-flash`, each with its Mistral model-card pricing) so `--model`
+            always resolves and `export.json` reports `cost_usd`.
             `VIBE_VERSION` is pinned and verified via `vibe --version`.)
   - uses: actions/upload-artifact@v5     # out/ -> export.json, session/, stream.ndjson,
                                          # vibe.stderr, <role>.rendered.md
@@ -511,36 +528,42 @@ needs review-writing API access.
 
 ## Budgets and parameters
 
-Every role job pins `VIBE_VERSION` (`3.1.5`) and `VIBE_MODEL` (`zai-glm-5-3`). Turn, token and
-time limits are enforced natively by Vibe programmatic mode (`--max-turns`, `--max-tokens`,
-`--time-limit`, stopping with exit code `3` and outcome `turn_limit` / `token_limit` /
-`deadline` — never `--max-price`, which is omitted until plan-key pricing semantics are
-validated); `timeout(1)` (`TIME_LIMIT_SEC + 120`) and the job `timeout-minutes` remain as
+Every role job pins `VIBE_VERSION` (`3.1.5`), its role model and its thinking level
+(`--thinking`, added 2026-12-25): implementer `zai-glm-5-3` + `high`, reviewer
+`zai-glm-5-3` + `max` (the adversarial role gets the deepest reasoning), fixer
+`mistral-5-flash` + `high` (mechanical minimal-fix work on a cheap fast model; watch the
+first live rounds — a broken fix costs an extra review+CI cycle, so revert to
+`zai-glm-5-3` if the flash fixer's fixes regress). Turn, price and
+time limits are enforced natively by Vibe programmatic mode (`--max-turns`, `--max-price`,
+`--time-limit`, stopping with exit code `3` and outcome `turn_limit` / `price_limit` /
+`deadline`); `timeout(1)` (`TIME_LIMIT_SEC + 120`) and the job `timeout-minutes` remain as
 outer wall-clock backstops:
 
-| Role                              | `MAX_TURNS` (`--max-turns`) | `MAX_TOKENS` (`--max-tokens`, prompt + completion) | `TIME_LIMIT_SEC` (`--time-limit`) | job `timeout-minutes` | Rationale                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------------- | --------------------------- | -------------------------------------------------- | --------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| implementer                       | 300                         | 10M                                                | 5400                              | 105                   | the heaviest role: reads issue + AGENTS.md, full src, writes code + tests, runs build/test/lint. Calibrated 2026-12-05 from the #983 budget stop (6M raw tokens in 19 min, ~70k tokens/step from a ~140k-token context, 86/800 steps — raw tokens count cached re-sends, so the token cap is runaway insurance, not a cost guard); honest runs so far: 27–137 steps / 615k–1.56M tokens, so the 300-turn cap is the loop/runaway guard and the 90-min deadline remains the real constraint |
-| reviewer                          | 300                         | 10M                                                 | 3600                              | 75                    | read-only but adversarial: reads diff + linked issue + prior reviews, runs build/test/lint once; calibrate from `export.json` artifacts; token cap calibrated 2026-12-05: `4M` → `10M` after the #978 reviewer budget stop (132 steps, 4.26M tokens, $1.06, on a 128-file migration PR)                                                                                                                                                                                                                                  |
-| fixer (incl. conflict resolution) | 300                         | 10M                                                 | 3600                              | 75                    | scoped to one review's findings and/or one conflict; usually well under; token cap aligned with the reviewer's `10M` (2026-12-05) — a fix round on a large PR reads the same bulk. Conflict resolution is bounded work; a conflict-heavy run that cannot finish stops with `WALL:` like anything else                                                                                                                                                                             |
+| Role                              | `MAX_TURNS` (`--max-turns`) | `MAX_PRICE` (`--max-price`, USD)                   | `TIME_LIMIT_SEC` (`--time-limit`) | job `timeout-minutes` | Rationale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------- | --------------------------- | -------------------------------------------------- | --------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| implementer                       | 300                         | $8                                                 | 5400                              | 105                   | the heaviest role: reads issue + AGENTS.md, full src, writes code + tests, runs build/test/lint. Price cap calibrated 2026-12-25 from the #975 budget stop: the raw 10M token cap (raised 2026-12-05 after #983) fired 10 min into the 90-min budget at 105/300 steps, ~95k tokens/step, $1.83, no work persisted — raw tokens count cached re-sends, so a context-heavy run hits a raw-token cap structurally, regardless of discipline. $8 is ~4× the cost of that stopped run and ~5–20× an honest implementer run; the 300-turn cap remains the loop guard and the 90-min deadline the real constraint |
+| reviewer                          | 300                         | $4                                                 | 3600                              | 75                    | read-only (GitHub API) but adversarial: reads diff + linked issue + prior reviews, runs build/test/lint once; calibrate from `export.json` artifacts. $4 is ~4× the priciest honest review so far (#978: 132 steps, 4.26M raw tokens, $1.06, a 128-file migration PR — the run that exhausted the old 4M raw-token cap)                                                                                                                                                                                                                                                                                                 |
+| fixer (incl. conflict resolution) | 300                         | $2                                                 | 3600                              | 75                    | scoped to one review's findings and/or one conflict; usually well under. $2 is half the reviewer's budget: a fix round reads similar bulk but only patches findings. Conflict resolution is bounded work; a conflict-heavy run that cannot finish stops with `WALL:` like anything else                                                                                                                                                                                                                                                                                                                    |
 
-**Token semantics change**: Vibe's `--max-tokens` counts raw cumulative **prompt + completion
-tokens** (`usage.total_tokens` across the root session and any subagents), whereas the earlier
-watchdog used cost-weighted tokens (`input + output + cache.write + 0.1 × cache.read`). With
-prompt caching, raw `total_tokens` is larger per step than the old uncached-equivalent figure,
-so `MAX_TOKENS` should be calibrated against `out/export.json` after the first
-live runs (calibrated 2026-12-05: implementer raised `6M` → `10M` after the #983 implementer hit
-the cap 19 min into its 90-min budget — 86 steps, 6.03M tokens, $1.10, overwhelmingly cached
-re-sends of a ~140k-token context; reviewer/fixer raised `4M` → `10M` the same day after the #978 reviewer budget stop (132 steps, 4.26M tokens, $1.06, a 128-file migration PR)). Token spend remains the direct measure of work; a `token_limit` stop is a truthful
-"this run consumed excessive tokens". A `turn_limit` stop means the agent looped: the cap is
+**From token caps to price caps (2026-12-25)**: Vibe's `--max-tokens` counts raw cumulative
+**prompt + completion tokens** (`usage.total_tokens` across the root session and any subagents)
+— with prompt caching, that figure is dominated by cached re-sends of the whole context on
+every step, so a raw-token cap bounds context size × steps, not spend. The #975 implementer
+stop proved the structural failure: the run hit the calibrated 10M cap 10 minutes into its
+90-min budget at 105/300 steps (~95k tokens/step from a front-loaded ~100k-token context),
+costing $1.83 with no work persisted — honest per-step burn is 11–23k tokens, so the cap fired
+on context shape, not on runaway work. `--max-price` bounds what a run actually costs
+(`cost_usd`, the same figure the cost report sums), so the caps are now $8/$4/$2 — roughly 4×
+the honest runs so far. A `price_limit` stop is a truthful "this run cost more than the role
+is worth". A `turn_limit` stop means the agent looped: the cap is
 deliberately far above any honest run. Hard ceiling independent of Vibe: the GitHub job
 timeout (`timeout-minutes`) set 15 min above each `--time-limit`, so a wedged process cannot
 burn the 6-hour job limit.
 
 **Budget awareness in the prompt**: each role prompt is rendered with its caps (the workflow
-pre-step injects `MAX_TURNS`, `TIME_LIMIT_MIN` (the job's wall-clock budget) into the prompt file via a template
+pre-step injects `MAX_TURNS`, `MAX_PRICE`, `TIME_LIMIT_MIN` (the job's wall-clock budget) into the prompt file via a template
 step, so the numbers live in one place — the workflow — not in the prompt text). The prompt
-tells the agent its turn budget and instructs it to plan accordingly: front-load reading the
+tells the agent its turn, price and time budgets and instructs it to plan accordingly: front-load reading the
 issue/PR and `AGENTS.md`, implement, then reserve the last ~20% of the budget for running
 `npm run format`/`npm test`/`npm run lint` and fixing what they surface. If the agent believes
 it cannot finish within the budget, it must stop early with `WALL: <reason>` rather than
@@ -570,7 +593,7 @@ are the discriminators. Vibe programmatic mode exit codes:
 | What failed                                                             | Detection                                                                               | Handling (post-step, in code)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | model API outage / runtime failure                                      | `rc 2` (`infrastructure_failure` in `export.json`)                                      | one-shot auto-retry via `workflow_dispatch` (`retry=1`; the fixer's retry also passes `moved_by_fix` from push evidence in `out/stream.ndjson`), on the retried run escalate with reason + cost + run link                                                                                                                                                                                                                                                                                                                                                           |
-| budget / length / refusal stop                                          | `rc 3` (`turn_limit`, `token_limit`, `price_limit`, `length`, `refusal` in `export.json`) | escalate: label `needs-human` (or park issue), comment naming the `outcome` token, step/token counts and `cost_usd` from `export.json`, link the vibe output artifact. Never auto-retry                                                                                                                                                                                                                                                                                                                                                                            |
+| budget / length / refusal stop                                          | `rc 3` (`turn_limit` / `price_limit` / `length` / `refusal` in `export.json`) | escalate: label `needs-human` (or park issue), comment naming the `outcome` token, step count and `cost_usd` from `export.json`, link the vibe output artifact. Never auto-retry                                                                                                                                                                                                                                                                                                                                                                                   |
 | deadline                                                                | `rc 3` (`deadline` / `terminated` in `export.json`) or `rc 124` from outer `timeout(1)` | escalate naming the outcome/rc and cost from `export.json`; never auto-retry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | wall-clock timeout (belt above the time limit)                          | job killed by `timeout-minutes` (no Vibe exit code)                                     | red run; the re-run backstop covers it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | usage/config error (bad flag, unknown model, missing/invalid API key)   | `rc 1` (`usage_error` / `config_error` in `export.json`, error in `vibe.stderr`)        | escalate; deterministic, never auto-retry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -636,5 +659,5 @@ which is also the recovery path if a webhook event was ever missed.
 - On PRs, `needs-human` parks the item; removing it resumes it with a fresh budget. On issues,
   `needs-human` is informational only: the implementer's escalation parks the issue by removing
   `dev-loop`, and moving it back to `Todo` + re-adding `dev-loop` resumes it with a fresh budget.
-- Every role run is bounded by the step/token caps and the job timeout; the transcript
+- Every role run is bounded by the step/price caps and the job timeout; the transcript
   artifact preserves what happened within those bounds.

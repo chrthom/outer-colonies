@@ -105,11 +105,12 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       MAX_TURNS: '300'
-      MAX_TOKENS: '10000000'
+      MAX_PRICE: '2'
       TIME_LIMIT_SEC: '3600'
       TIME_LIMIT_MIN: '60'
       VIBE_VERSION: '3.1.5'
-      VIBE_MODEL: 'zai-glm-5-3'
+      VIBE_MODEL: 'mistral-5-flash'
+      VIBE_THINKING: 'high'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -827,6 +828,7 @@ jobs:
           mkdir -p out
           sed -e "s/\${MAX_TURNS}/${MAX_TURNS}/g" \
               -e "s/\${TIME_LIMIT_MIN}/${TIME_LIMIT_MIN}/g" \
+              -e "s/\${MAX_PRICE}/${MAX_PRICE}/g" \
               .github/dev-loop/prompts/fixer.md > out/fixer.rendered.md
           echo "--- rendered prompt ---"
           cat out/fixer.rendered.md
@@ -866,7 +868,7 @@ jobs:
           VIBE_TEST_DISABLE_KEYRING: '1'
         run: |
           mkdir -p "$VIBE_HOME"
-          # Disable CI update checks and telemetry; register zai-glm-5-3 with
+          # Disable CI update checks and telemetry; register the run's model with
           # Mistral's model-card pricing so --model always resolves even if the
           # remote model catalog is unreachable and export.json reports cost_usd.
           cat > "$VIBE_HOME/config.toml" <<'EOF'
@@ -888,6 +890,21 @@ jobs:
           supports_images = false
           EOF
           fi
+          if [ "$VIBE_MODEL" = "mistral-5-flash" ]; then
+            cat >> "$VIBE_HOME/config.toml" <<'EOF'
+
+          [[models]]
+          name = "mistral-5-flash"
+          provider = "mistral"
+          alias = "mistral-5-flash"
+          display_name = "Mistral 5 Flash"
+          input_price = 0.21
+          output_price = 0.6
+          cached_input_price = 0.025
+          max_context_length = 1048576
+          supports_images = true
+          EOF
+          fi
 
           set +e
           timeout --signal=TERM --kill-after=60 "$((TIME_LIMIT_SEC + 120))" \
@@ -895,8 +912,9 @@ jobs:
               --auto-approve \
               --trust \
               --model "$VIBE_MODEL" \
+              --thinking "$VIBE_THINKING" \
               --max-turns "$MAX_TURNS" \
-              --max-tokens "$MAX_TOKENS" \
+              --max-price "$MAX_PRICE" \
               --time-limit "$TIME_LIMIT_SEC" \
               --output streaming \
               --output-dir out \
@@ -975,7 +993,6 @@ jobs:
           # Round cost to cents: every consumer prints $cost verbatim, and raw
           # sums have float artifacts.
           cost="$(jq -r '[(.cost_usd // 0), (.subagents[]?.cost_usd // 0)] | add // 0 | (.*100 | round) / 100' out/export.json 2>/dev/null || echo 0)"
-          tokens="$(jq -r '[(.usage.total_tokens // 0), (.subagents[]?.usage.total_tokens // 0)] | add // 0' out/export.json 2>/dev/null || echo 0)"
           steps="$(jq -r '[(.steps // 0), (.subagents[]?.steps // 0)] | add // 0' out/export.json 2>/dev/null || echo 0)"
           outcome="$(jq -r '.outcome // empty' out/export.json 2>/dev/null || true)"
           error_msg="$(jq -r '.error.message // empty' out/export.json 2>/dev/null || true)"
@@ -1012,7 +1029,7 @@ jobs:
                 escalate "fixer stopped on the ${TIME_LIMIT_MIN} min deadline (${outcome}; rc=3, cost: \$$cost); see the vibe output artifact"
                 ;;
               *)
-                escalate "fixer budget stop (${outcome:-unknown}; rc=3, steps: ${steps}/${MAX_TURNS}, tokens: ${tokens}/${MAX_TOKENS}, cost: \$$cost); see the vibe output artifact"
+                escalate "fixer budget stop (${outcome:-unknown}; rc=3, steps: ${steps}/${MAX_TURNS}, cost: \$$cost of the \$$MAX_PRICE budget); see the vibe output artifact"
                 ;;
             esac
             exit 0
