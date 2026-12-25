@@ -1,5 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { constants } from '@shared/config/constants';
 import { environment } from '../../environments/environment';
 import { backgroundConfig } from '../config/background';
 
@@ -124,6 +125,7 @@ export class AssetPreloaderService {
     return [
       { key: 'background', path: `background/stars${backgroundVariant}.jpg` },
       { key: 'icon_exit', path: 'icons/exit.png' },
+      { key: 'icon_bot', path: 'icons/bot.png' },
       { key: 'background_sun', path: 'background/sun.png' }
     ];
   }
@@ -217,9 +219,9 @@ export class AssetPreloaderService {
     ];
   }
 
-  /** Lists card image entries for the base card IDs (`0`, `1`) plus the match-specific IDs. */
+  /** Lists card image entries for the card back side and colony card plus the match-specific IDs. */
   getCardEntries(cardIds: number[]): AssetEntry[] {
-    const uniqueIds = Array.from(new Set([0, 1, ...cardIds]));
+    const uniqueIds = Array.from(new Set([constants.cardBackSideID, constants.colonyID, ...cardIds]));
     return uniqueIds.map(id => ({ key: `card_${id}`, path: `cards/${id}.png` }));
   }
 

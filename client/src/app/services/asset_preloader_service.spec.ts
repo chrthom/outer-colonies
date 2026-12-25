@@ -120,7 +120,7 @@ describe('AssetPreloaderService', () => {
 
       expect(service.isComplete).toBeFalse();
       expect(loadedUrls).toContain('https://assets.staging.outercolonies.de/cards/0.png');
-      expect(loadedUrls).toContain('https://assets.staging.outercolonies.de/cards/1.png');
+      expect(loadedUrls).toContain('https://assets.staging.outercolonies.de/cards/100.png');
       expect(loadedUrls).toContain('https://assets.staging.outercolonies.de/cards/101.png');
       expect(loadedUrls).toContain('https://assets.staging.outercolonies.de/cards/202.png');
       expect(loadedUrls.filter(u => u.endsWith('/cards/101.png')).length).toBe(1);

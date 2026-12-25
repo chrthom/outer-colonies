@@ -1,1 +1,4 @@
-<button type="button" class="oc-unstyled-btn bot-button" (click)="onClick()">Gegen Bot spielen</button>
+<button type="button" class="oc-unstyled-btn bot-button" (click)="onClick()">
+  <span class="label">Gegen Bot spielen</span>
+  <span class="icon" [style.--oc-icon-url]="'url(' + iconUrl + ')'" aria-hidden="true"></span>
+</button>
