@@ -13,6 +13,7 @@ export function loadRequiredResources(load: Phaser.Loader.LoaderPlugin) {
   load.baseURL = `${assetBaseURL()}/`;
   load.image('background', `background/stars${Math.floor(Math.random() * 7)}.jpg`);
   load.image('icon_exit', 'icons/exit.png');
+  load.image('icon_bot', 'icons/bot.png');
   load.image('background_sun', 'background/sun.png');
 }
 

@@ -49,6 +49,7 @@ describe('resource-loader', () => {
 
       expect(loaderStub.baseURL).toBe('https://assets.outercolonies.de/');
       expect(loaderStub.image).toHaveBeenCalledWith('icon_exit', 'icons/exit.png');
+      expect(loaderStub.image).toHaveBeenCalledWith('icon_bot', 'icons/bot.png');
     });
 
     it('sets load.baseURL with trailing slash in loadPreloadableResources', () => {

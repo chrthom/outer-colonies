@@ -126,6 +126,10 @@ class LayoutGameConfig {
       xTextOffset: -30,
       yTextOffset: -4
     },
+    botButton: {
+      x: 2300,
+      y: 780
+    },
     combatRange: {
       x: 1855,
       y: 600

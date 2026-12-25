@@ -341,7 +341,7 @@ The client loads all runtime assets directly from the configured asset host (`en
 
 - `background/`: starfields, sun, orbs, rings and vessel sprites
 - `attribute/`: stat icons (`damage`, `hp`, `control`, `speed`, `energy`, `armour`, `shield`, `point_defense`) and socket glyphs (`theta`, `xi`, `phi`, `omega`, `delta`, `psi`)
-- `icons/`: card type and discipline icons plus UI icons (`retract_card`, `mission`, `raid`, `exit`, combo type icons)
+- `icons/`: card type and discipline icons plus UI icons (`retract_card`, `mission`, `raid`, `exit`, `bot`, combo type icons)
 - `utils/`: card masks and glow, stack piles, range indicators, buttons, game over screens
 
 #### Icon Font (Website)
