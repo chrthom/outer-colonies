@@ -52,6 +52,7 @@ jobs:
       TIME_LIMIT_MIN: '90'
       VIBE_VERSION: '3.1.5'
       VIBE_MODEL: 'zai-glm-5-3'
+      VIBE_THINKING: 'high'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -252,6 +253,7 @@ jobs:
               --auto-approve \
               --trust \
               --model "$VIBE_MODEL" \
+              --thinking "$VIBE_THINKING" \
               --max-turns "$MAX_TURNS" \
               --max-price "$MAX_PRICE" \
               --time-limit "$TIME_LIMIT_SEC" \

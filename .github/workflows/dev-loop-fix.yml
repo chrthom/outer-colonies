@@ -109,7 +109,8 @@ jobs:
       TIME_LIMIT_SEC: '3600'
       TIME_LIMIT_MIN: '60'
       VIBE_VERSION: '3.1.5'
-      VIBE_MODEL: 'zai-glm-5-3'
+      VIBE_MODEL: 'mistral-5-flash'
+      VIBE_THINKING: 'high'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -867,7 +868,7 @@ jobs:
           VIBE_TEST_DISABLE_KEYRING: '1'
         run: |
           mkdir -p "$VIBE_HOME"
-          # Disable CI update checks and telemetry; register zai-glm-5-3 with
+          # Disable CI update checks and telemetry; register the run's model with
           # Mistral's model-card pricing so --model always resolves even if the
           # remote model catalog is unreachable and export.json reports cost_usd.
           cat > "$VIBE_HOME/config.toml" <<'EOF'
@@ -889,6 +890,21 @@ jobs:
           supports_images = false
           EOF
           fi
+          if [ "$VIBE_MODEL" = "mistral-5-flash" ]; then
+            cat >> "$VIBE_HOME/config.toml" <<'EOF'
+
+          [[models]]
+          name = "mistral-5-flash"
+          provider = "mistral"
+          alias = "mistral-5-flash"
+          display_name = "Mistral 5 Flash"
+          input_price = 0.21
+          output_price = 0.6
+          cached_input_price = 0.025
+          max_context_length = 1048576
+          supports_images = true
+          EOF
+          fi
 
           set +e
           timeout --signal=TERM --kill-after=60 "$((TIME_LIMIT_SEC + 120))" \
@@ -896,6 +912,7 @@ jobs:
               --auto-approve \
               --trust \
               --model "$VIBE_MODEL" \
+              --thinking "$VIBE_THINKING" \
               --max-turns "$MAX_TURNS" \
               --max-price "$MAX_PRICE" \
               --time-limit "$TIME_LIMIT_SEC" \
