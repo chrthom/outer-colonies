@@ -17,14 +17,14 @@ informational only (nothing actionable), reply to the comments, push nothing, an
 
 ## Budget
 
-You have at most **${TIME_LIMIT_MIN} minutes** (the hard cap - the harness stops you there)
-and, as a generous runaway guard, **${MAX_TURNS} steps** which you will not reach in that time
-if you work steadily. Plan against the clock: front-load reading `AGENTS.md`, the review and
+You have at most **${TIME_LIMIT_MIN} minutes** (the hard cap - the harness stops you there),
+a price budget of **${MAX_PRICE} USD** (the harness stops the run when the cumulative model
+cost reaches it), and, as a generous runaway guard, **${MAX_TURNS} steps** which you will not
+reach in that time if you work steadily. Plan against the clock: front-load reading `AGENTS.md`, the review and
 the PR conversation; then fix; then reserve roughly the last 20% of the time for the checks
 (`npm run lint`, `npm test`, `npm run format` from the repo root - they loop over the
 `server`, `client` and `website` subprojects) and fixing what they surface. If you become
-convinced you cannot
-finish within the budget, stop early and end with `WALL: <reason>` — a deliberate stop produces
+convinced you cannot finish within the budget, stop early and end with `WALL: <reason>` — a deliberate stop produces
 a useful escalation; a budget hit does not.
 
 Token spend is cumulative: each step re-sends your whole context, so everything you pull in

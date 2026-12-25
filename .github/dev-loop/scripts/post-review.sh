@@ -81,7 +81,7 @@ if [ "$rc" = "3" ]; then
       escalate "reviewer stopped on the ${TIME_LIMIT_MIN} min deadline (${outcome}; rc=3, cost: \$$cost); see the vibe output artifact"
       ;;
     *)
-      escalate "reviewer budget stop (${outcome:-unknown}; rc=3, steps: ${steps}/${MAX_TURNS}, tokens: ${tokens}/${MAX_TOKENS}, cost: \$$cost); see the vibe output artifact"
+      escalate "reviewer budget stop (${outcome:-unknown}; rc=3, steps: ${steps}/${MAX_TURNS}, cost: \$$cost of the \$$MAX_PRICE budget); see the vibe output artifact"
       ;;
   esac
   exit 0
