@@ -21,6 +21,18 @@
   width: clamp(20px, 1.8cqw, 44px);
   height: clamp(20px, 1.8cqw, 44px);
   opacity: var(--oc-alpha-normal);
+  // The former renderer tinted the grayscale icon art with a corner gradient
+  // (player color everywhere, white only at the top-right corner) instead of
+  // filling a flat color: blending the art over the gradient keeps the art's
+  // shading, while the mask clips the icon's transparent padding.
+  background-image:
+    var(--oc-icon-url), linear-gradient(to bottom left, var(--oc-color-neutral) 0%, var(--oc-icon-tint) 35%);
+  background-blend-mode: multiply, normal;
+  background-size:
+    contain,
+    100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
   mask-image: var(--oc-icon-url);
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -28,9 +40,9 @@
 }
 
 .player .action-icon {
-  background-color: var(--oc-color-player);
+  --oc-icon-tint: var(--oc-color-player);
 }
 
 .opponent .action-icon {
-  background-color: var(--oc-color-opponent);
+  --oc-icon-tint: var(--oc-color-opponent);
 }

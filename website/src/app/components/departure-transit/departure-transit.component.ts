@@ -42,7 +42,7 @@ interface TransitStar {
 
 /**
  * Full-viewport Flight Console departure overlay ("Transferbahn") shown between clicking
- * "Suche nächstes Spiel" and navigating to the Phaser game client.
+ * "Suche nächstes Spiel" and navigating to the game client.
  */
 @Component({
   selector: 'oc-departure-transit',
@@ -116,7 +116,7 @@ export class DepartureTransitComponent implements OnChanges, OnDestroy {
     return { x, y };
   }
 
-  /** Void seal opacity during the final hand-off beat so the cut into Phaser is seamless. */
+  /** Void seal opacity during the final hand-off beat so the cut into the game is seamless. */
   get voidCurtainOpacity(): number {
     if (this.reducedMotion || this.progress < 0.78) {
       return 0;

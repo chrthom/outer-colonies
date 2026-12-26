@@ -21,7 +21,7 @@
 
 Outer Colonies is a web-based multiplayer card game consisting of four subprojects:
 - **website**: Angular frontend for managing card decks, settings, and opponent search
-- **client**: Phaser 3 frontend for the actual card game
+- **client**: Angular frontend for the actual card game, rendering the card board with HTML5/CSS 3D components and a Canvas 2D FX layer
 - **server**: Backend for both client and website, using REST endpoints and WebSockets
 - **misc**: Utility scripts, tools and documentation for development (see [misc/README.md](misc/README.md))
 
@@ -35,7 +35,7 @@ Outer Colonies is a web-based multiplayer card game consisting of four subprojec
 │   ┌─────────────┐                           ┌─────────────┐                   │
 │   │             │                           │             │                   │
 │   │   Website   │                           │   Client    │                   │
-│   │  (Angular)  │                           │ (Phaser 3)  │                   │
+│   │  (Angular)  │                           │  (Angular)  │                   │
 │   │             │                           │             │                   │
 │   └──────┬──────┘                           └──────┬──────┘                   │
 │          │ REST API                                │ WebSocket                │
@@ -118,25 +118,25 @@ Outer Colonies is a web-based multiplayer card game consisting of four subprojec
 - **Communication**: Uses REST API to communicate with the server
 - **Public account forms**: Authentication and account-token pages use responsive centered layouts, autocomplete hints, accessible request feedback and page headings. Registration exposes username/password rules and a separate keyboard-operable privacy dialog trigger; login and registration prevent duplicate in-flight requests.
 
-#### Client (Angular + Phaser 3)
-- **Purpose**: Actual card game implementation with Angular HUD/overlays and Phaser 3 card board rendering
+#### Client (Angular, HTML5/CSS 3D + Canvas 2D)
+- **Purpose**: Actual card game implementation — Angular components render HUD/overlays and the interactive card board; a Canvas 2D FX layer draws the space background and battle effects
 - **Key Components**:
-  - `app.component.ts`: Main game component; boots Phaser, registers root Angular services into `Phaser.Game.registry` via `callbacks.preBoot`, and renders the non-blocking Angular stage overlay above the canvas
+  - `app.component.ts`: Main game component; owns the responsive 16:9 stage container and boots matchmaking plus the game session
   - `socket_service.ts`: App-level Angular service owning the single Socket.IO connection, listener cleanup, reconnection disabling during matches, typed inbound RxJS streams, and typed outbound `emit*` methods
   - `services/`: Renderer-agnostic Angular services holding client game logic, asset preloading, and state
-    - `asset_preloader_service.ts`: Browser-native image preloader preserving `assetBaseURL()` and serving both Angular DOM overlays and Phaser board textures
+    - `asset_preloader_service.ts`: Browser-native image preloader preserving `assetBaseURL()` and serving the DOM board components and the Canvas 2D FX layer
     - `matchmaking_service.ts`: Session token parsing, matchmaking status text, online count, bot game start, and match start notifications
     - `game_session_service.ts`: Active match `ClientState`, countdown, disconnect handling, buffered card movement events, and cancel-and-replace state update sequencing
     - `game_interaction_service.ts`: Card selection, battle planning, interception selection, option picker state, zoom preview state, prompt visibility, auto-ready scheduling, intent dispatch, and derived UI view-models
     - `navigation_service.ts`: Wrapper for external website navigation
     - `scheduler_service.ts`: Injectable browser-timer scheduler used by `StateUpdateSequencer` and `GameInteractionService`
-    - `service_registry.ts`: Registry keys bridging root Angular services into Phaser scenes
   - `ui/`: Angular HTML/CSS components for matchmaking (`matchmaking_overlay`, `loading_status`, `online_indicator`, `version_indicator`, `bot_button`), in-game HUD (`game_hud`, `preloader`, `action_pool`, `countdown_indicator`, `combat_range_indicator`, `battle_action_buttons`, `continue_button`, `exit_button`, `prompt`), and overlays/modals (`zoom_card`, `option_picker`, `game_over_indicator`, `connection_lost`)
-  - `scenes/`: Thin Phaser board adapters (`game.ts`, `matchmaking.ts`) rendering the space background, zone markers, interactive card board, and battle FX
-  - `components/`: Phaser board components (`background.ts`, `perspective.ts`, `buttons/retract_card_button.ts`, `card/`, `indicators/attack_damage_indicator.ts`, `indicators/value_indicator.ts`)
-  - `config/`: Game configuration (`animation.ts`, `background.ts`, `design.ts`, `layout_game.ts`, `layout.ts`, `perspective.ts`; design tokens mirrored in `styles/_design_tokens.scss`)
+  - `board/`: Angular card board components (`board.component.ts` orchestrating the state-update board choreography; `board_card`, `card_stack`, `hand_card`, `deck_pile`, `discard_pile`, `value_indicator`, `zone_markers`, `retract_card_button`). Cards are positioned in container-relative percent coordinates (`cqw`/`cqh`) with a single composited `transform` (perspective, translate, scale, CSS 3D tilt) animated through the Web Animations API; z-index instead of `transform-style: preserve-3d` keeps the layering WebKit-safe
+  - `board_layout.ts`: Stage-relative board geometry (zone anchors, pile positions, stack slots, hand fan) ported from the former fixed 2400x1350 scene layout
+  - `fx/`: Canvas 2D FX layer (`fx_renderer.ts`, `fx_service.ts`, `fx_canvas.component.ts`) drawing the stars/sun/rings/orbs background, ambient combat effects, and ADD-blended attack and game over flare bursts
+  - `config/`: Game configuration (`animation.ts`, `background.ts`, `design.ts`; design tokens mirrored in `styles/_design_tokens.scss`)
   - `testing/`: Shared test utilities
-    - `phaser_stubs.ts`: Chainable Phaser game object, scene and system stubs for the client specs
+    - `game_service_stubs.ts`: Manual scheduler, socket and state stubs for the client specs
   - `utils/`: Utility classes
     - `state_update_sequencer.ts`: Cancel-and-replace sequencer for the state update pipeline
 - **Communication**: Uses WebSockets to communicate with the server for real-time game updates
@@ -518,7 +518,7 @@ The full design, budgets and the role chain are documented in [misc/dev-loop.md]
 ### Frontend
 
 - **Angular**: Used for both the website and client applications.
-- **Phaser 3**: Game framework used for the client to implement the card game logic and rendering.
+- **HTML5/CSS 3D + Canvas 2D**: The client renders the card board with Angular components and CSS 3D transforms (animated via the Web Animations API) and draws background and battle FX on Canvas 2D layers — no game framework dependency.
 - **TypeScript**: Primary language for frontend development.
 - **Jasmine + Karma + Angular TestBed**: For testing.
 

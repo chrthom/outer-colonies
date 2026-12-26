@@ -1,12 +1,17 @@
-<div id="game"></div>
-<div class="ui-viewport-overlay">
-  <div class="ui-stage-overlay">
-    @if (matchmakingActive$ | async) {
-      <app-matchmaking-overlay />
-    }
+<div class="app-viewport">
+  <div class="app-stage">
+    <app-fx-canvas />
     @if (gameActive$ | async) {
-      <app-game-hud />
-      <app-option-picker />
+      <app-board />
     }
+    <div class="ui-stage-overlay">
+      @if (matchmakingActive$ | async) {
+        <app-matchmaking-overlay />
+      }
+      @if (gameActive$ | async) {
+        <app-game-hud />
+        <app-option-picker />
+      }
+    </div>
   </div>
 </div>

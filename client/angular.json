@@ -27,7 +27,6 @@
             "assets": [],
             "styles": ["src/styles.scss"],
             "scripts": [],
-            "allowedCommonJsDependencies": ["phaser"],
             "browser": "src/main.ts"
           },
           "configurations": {

@@ -12,7 +12,7 @@ import { PromptComponent } from '../prompt/prompt.component';
 import { ZoomCardComponent } from '../zoom_card/zoom_card.component';
 
 /**
- * In-game Angular HUD and stage overlay container layered above the Phaser card board.
+ * In-game Angular HUD and modal overlay container layered above the card board.
  */
 @Component({
   selector: 'app-game-hud',

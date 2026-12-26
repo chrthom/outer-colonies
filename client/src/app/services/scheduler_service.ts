@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 
 /**
  * Browser-timer scheduler service so game sequencing and auto-ready timers run
- * without Phaser clocks and can be replaced cleanly in Angular TestBed specs.
+ * without a game framework clock and can be replaced cleanly in Angular TestBed specs.
  */
 @Injectable({ providedIn: 'root' })
 export class SchedulerService {

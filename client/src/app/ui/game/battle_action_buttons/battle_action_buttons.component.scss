@@ -33,7 +33,15 @@
   .icon {
     width: clamp(20px, 1.67cqw, 40px);
     height: clamp(20px, 1.67cqw, 40px);
+    // The former renderer tinted the grayscale icon art uniformly instead of
+    // filling a flat color: blending the art with the state color keeps the
+    // art's shading, while the mask clips the icon's transparent padding.
+    background-image: var(--oc-icon-url);
     background-color: currentColor;
+    background-blend-mode: multiply;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
     mask-image: var(--oc-icon-url);
     mask-size: contain;
     mask-repeat: no-repeat;

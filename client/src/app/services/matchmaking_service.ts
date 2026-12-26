@@ -29,6 +29,11 @@ export class MatchmakingService implements OnDestroy {
   private sessionToken = '';
   private subscriptions?: Subscription;
 
+  /** Whether the matchmaking view is currently active. */
+  get active(): boolean {
+    return this.activeSubject.value;
+  }
+
   /** Current matchmaking status text. */
   get statusText(): string {
     return this.statusTextSubject.value;

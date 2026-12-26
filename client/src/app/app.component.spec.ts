@@ -1,104 +1,80 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import Phaser from 'phaser';
+import ClientGameParams from '@shared/interfaces/client_game_params';
 import { AppComponent } from './app.component';
-import { AssetPreloaderService, IMAGE_LOADER } from './services/asset_preloader_service';
+import { IMAGE_LOADER } from './services/asset_preloader_service';
 import { GameInteractionService } from './services/game_interaction_service';
 import { GameSessionService } from './services/game_session_service';
 import { MatchmakingService } from './services/matchmaking_service';
-import { SERVICE_REGISTRY_KEYS } from './services/service_registry';
+import { SchedulerService } from './services/scheduler_service';
+import { SocketService } from './socket_service';
+import {
+  makeManualScheduler,
+  makeSocketStub,
+  ManualScheduler,
+  SocketStub
+} from './testing/game_service_stubs';
+
+/** Emits on a private subject via a structural cast, mirroring the spec style of the former scene specs. */
+function emitPrivate<T>(service: unknown, subjectName: string, value?: T): void {
+  (service as unknown as Record<string, { next: (v: T) => void }>)[subjectName].next(value as T);
+}
 
 describe('AppComponent', () => {
-  let fixture: ComponentFixture<AppComponent> | undefined;
-  let phaserGameDestroyed = false;
+  let fixture: ComponentFixture<AppComponent>;
+  let socket: SocketStub;
+  let scheduler: ManualScheduler;
 
-  const destroyPhaserGame = (): Promise<void> | undefined => {
-    const game = fixture?.componentInstance.phaserGame;
-    if (!game || phaserGameDestroyed) return undefined;
-    phaserGameDestroyed = true;
-    TestBed.inject(MatchmakingService).cancel();
-    const destroyed = new Promise<void>(resolve => game.events.once(Phaser.Core.Events.DESTROY, resolve));
-    game.destroy(true);
-    return destroyed;
-  };
-
-  const createApp = () => {
-    fixture = TestBed.createComponent(AppComponent);
-    phaserGameDestroyed = false;
-    fixture.detectChanges();
-  };
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    socket = makeSocketStub();
+    scheduler = makeManualScheduler();
+    TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [{ provide: IMAGE_LOADER, useValue: async () => undefined }],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA]
-    }).compileComponents();
+      providers: [
+        { provide: SocketService, useValue: socket },
+        { provide: SchedulerService, useValue: scheduler },
+        { provide: IMAGE_LOADER, useValue: async () => new Image() }
+      ]
+    });
+    fixture = TestBed.createComponent(AppComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
   });
 
-  afterEach(async () => {
-    await destroyPhaserGame();
-    fixture = undefined;
+  afterEach(() => {
+    document.body.removeChild(fixture.nativeElement);
   });
 
-  it('should create the app', () => {
-    createApp();
-    expect(fixture?.componentInstance).toBeTruthy();
+  it('starts matchmaking on boot', () => {
+    const matchmaking = TestBed.inject(MatchmakingService);
+
+    expect(matchmaking.active).toBeTrue();
+    expect(socket.connect).toHaveBeenCalled();
   });
 
-  it('registers Angular game services in the Phaser registry before scenes boot', () => {
-    createApp();
-    const registry = fixture!.componentInstance.phaserGame!.registry;
-
-    expect(registry.get(SERVICE_REGISTRY_KEYS.matchmaking)).toBe(TestBed.inject(MatchmakingService));
-    expect(registry.get(SERVICE_REGISTRY_KEYS.gameSession)).toBe(TestBed.inject(GameSessionService));
-    expect(registry.get(SERVICE_REGISTRY_KEYS.gameInteraction)).toBe(TestBed.inject(GameInteractionService));
-    expect(registry.get(SERVICE_REGISTRY_KEYS.assetPreloader)).toBe(TestBed.inject(AssetPreloaderService));
-  });
-
-  it('renders non-blocking overlay containers and switches between matchmaking and game HUD', () => {
-    createApp();
-    const el = fixture!.nativeElement as HTMLElement;
-    const viewportOverlay = el.querySelector('.ui-viewport-overlay') as HTMLElement;
-    const stageOverlay = el.querySelector('.ui-stage-overlay') as HTMLElement;
-    expect(getComputedStyle(viewportOverlay).pointerEvents).toBe('none');
-    expect(getComputedStyle(stageOverlay).pointerEvents).toBe('none');
-
+  it('initializes the game session when a match starts', () => {
     const matchmaking = TestBed.inject(MatchmakingService);
     const session = TestBed.inject(GameSessionService);
+    const gameParams: ClientGameParams = { preloadCardIds: [100, 42] };
 
-    matchmaking.start('?token=t1');
-    fixture!.detectChanges();
-    expect(el.querySelector('app-matchmaking-overlay')).not.toBeNull();
-    expect(el.querySelector('app-game-hud')).toBeNull();
+    emitPrivate<ClientGameParams>(matchmaking, 'matchStartSubject', gameParams);
+    fixture.detectChanges();
 
-    matchmaking.stop();
+    expect(matchmaking.active).toBeFalse();
+    expect(session.gameParams).toEqual(gameParams);
+    expect(session.active).toBeTrue();
+  });
+
+  it('returns to matchmaking when the player leaves after game over', () => {
+    const matchmaking = TestBed.inject(MatchmakingService);
+    const session = TestBed.inject(GameSessionService);
+    const interaction = TestBed.inject(GameInteractionService);
     session.initMatch({ preloadCardIds: [] });
-    fixture!.detectChanges();
-    expect(el.querySelector('app-matchmaking-overlay')).toBeNull();
-    expect(el.querySelector('app-game-hud')).not.toBeNull();
-    expect(el.querySelector('app-option-picker')).not.toBeNull();
-  });
 
-  it('destroys the Phaser game and removes its canvas element', async () => {
-    createApp();
-    const destroyed = destroyPhaserGame();
-    expect(destroyed).toBeDefined();
-    await destroyed;
-    expect(document.querySelectorAll('canvas').length).toBe(0);
-  });
+    emitPrivate(interaction, 'returnToMatchmakingSubject');
+    fixture.detectChanges();
 
-  it('creates the Phaser game with the view and destroys it with the component', () => {
-    const localFixture = TestBed.createComponent(AppComponent);
-    const app = localFixture.componentInstance;
-    expect(app.phaserGame).withContext('not before the view exists').toBeUndefined();
-
-    localFixture.detectChanges();
-    expect(app.phaserGame).toBeInstanceOf(Phaser.Game);
-
-    const destroySpy = spyOn(app.phaserGame!, 'destroy').and.callThrough();
-    localFixture.destroy();
-    expect(destroySpy).toHaveBeenCalledWith(true);
-    expect(app.phaserGame).toBeUndefined();
+    expect(session.active).toBeFalse();
+    expect(matchmaking.active).toBeTrue();
+    expect(socket.disconnect).toHaveBeenCalled();
   });
 });
