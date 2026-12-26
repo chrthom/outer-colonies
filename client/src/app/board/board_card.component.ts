@@ -3,7 +3,7 @@ import { environment } from '../../environments/environment';
 import { AssetPreloaderService } from '../services/asset_preloader_service';
 import { GameInteractionService } from '../services/game_interaction_service';
 import { CardPlacement } from './board_layout';
-import { buildCardTransform, decomposeCardTransform, rectCenterToStagePercent } from './transform_math';
+import { buildCardTransform } from './transform_math';
 
 /** Visual highlight state of a board card, kept from the former `CardImage` API. */
 export type BoardCardHighlight = 'none' | 'disabled' | 'selectable' | 'selected';
@@ -133,6 +133,10 @@ export class BoardCardComponent implements OnChanges {
   protected placement?: CardPlacement;
   protected placed = false;
   private animation?: Animation;
+  /** Placement the running animation started from. */
+  private animationFrom?: CardPlacement;
+  /** Placement the running animation targets. */
+  private animationTarget?: CardPlacement;
 
   /** Asset URL of the card face image. */
   get faceUrl(): string {
@@ -163,12 +167,11 @@ export class BoardCardComponent implements OnChanges {
 
   /**
    * Returns the card's current placement: the last committed target, or the
-   * interpolated mid-flight placement recovered from the DOM while an
-   * animation is running.
+   * interpolated mid-flight placement while an animation is running.
    */
   getPlacement(): CardPlacement {
     if (this.animation && this.animation.playState != 'finished') {
-      return this.recoverPlacement();
+      return this.interpolatePlacement();
     }
     return this.placement ?? { position: { x: 0, y: 0 }, scale: 1, tilt: 0, angle: 0, depth: 0 };
   }
@@ -187,6 +190,8 @@ export class BoardCardComponent implements OnChanges {
   applyPlacement(placement: CardPlacement): void {
     this.animation?.cancel();
     this.animation = undefined;
+    this.animationFrom = undefined;
+    this.animationTarget = undefined;
     this.placement = placement;
     this.placed = true;
     const card = this.host.nativeElement.firstElementChild as HTMLElement;
@@ -224,6 +229,8 @@ export class BoardCardComponent implements OnChanges {
       { duration: options.duration, easing: options.easing ?? 'ease', fill: 'forwards' }
     );
     this.animation = animation;
+    this.animationFrom = from;
+    this.animationTarget = next;
     card.style.zIndex = String(next.depth);
     // The `finished` promise drives the commit; the `finish` event would work
     // in the browser as well, but Chromium does not dispatch it in the test
@@ -233,6 +240,8 @@ export class BoardCardComponent implements OnChanges {
       .then(() => {
         if (this.animation === animation) {
           this.animation = undefined;
+          this.animationFrom = undefined;
+          this.animationTarget = undefined;
           this.applyPlacement(next);
           options.onComplete?.();
         }
@@ -249,37 +258,26 @@ export class BoardCardComponent implements OnChanges {
   }
 
   /**
-   * Recovers the interpolated placement while an animation is in flight,
-   * computed from the element's bounding rect and transform matrix.
+   * Interpolates the mid-flight placement from the running animation's start
+   * and target placements at its eased progress. The Web Animations API
+   * interpolates the very same transform arguments, so this matches the
+   * rendered frame exactly without any DOM measurement.
    */
-  protected recoverPlacement(): CardPlacement {
-    if (!this.placement) {
+  private interpolatePlacement(): CardPlacement {
+    const from = this.animationFrom ?? this.placement;
+    const to = this.animationTarget ?? this.placement;
+    if (!from || !to) {
       return { position: { x: 0, y: 0 }, scale: 1, tilt: 0, angle: 0, depth: 0 };
     }
-    if (!this.animation || this.animation.playState == 'finished') {
-      return this.placement;
-    }
-    try {
-      const card = this.host.nativeElement.firstElementChild as HTMLElement;
-      const stageRect = this.stageRect();
-      const position = rectCenterToStagePercent(card.getBoundingClientRect(), stageRect);
-      const computed = getComputedStyle(card).transform;
-      const decomposed = decomposeCardTransform(new DOMMatrix(computed == 'none' ? undefined : computed));
-      return {
-        position,
-        scale: decomposed.scale,
-        tilt: decomposed.tiltDeg,
-        angle: decomposed.angleDeg,
-        depth: this.placement.depth
-      };
-    } catch (err) {
-      // Mid-flight recovery is a visual polish fallback; the last committed
-      // placement is an acceptable degradation if the DOM is not measurable.
-      if (environment.stage !== 'production') {
-        console.warn(`Failed to recover mid-flight card placement: ${err}`);
-      }
-      return this.placement;
-    }
+    const progress = this.animation?.effect?.getComputedTiming().progress ?? 0;
+    const lerp = (fromValue: number, toValue: number) => fromValue + (toValue - fromValue) * progress;
+    return {
+      position: { x: lerp(from.position.x, to.position.x), y: lerp(from.position.y, to.position.y) },
+      scale: lerp(from.scale, to.scale),
+      tilt: lerp(from.tilt, to.tilt),
+      angle: lerp(from.angle, to.angle),
+      depth: to.depth
+    };
   }
 
   /** Emits the card click on the primary (left) pointer button. */

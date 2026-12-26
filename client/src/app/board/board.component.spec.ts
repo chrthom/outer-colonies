@@ -15,12 +15,14 @@ import { AssetPreloaderService, IMAGE_LOADER } from '../services/asset_preloader
 import { GameSessionService } from '../services/game_session_service';
 import { SchedulerService } from '../services/scheduler_service';
 import { SocketService } from '../socket_service';
+import { cardTransformPosition, cardTransformScale } from '../testing/card_transforms';
 import {
   makeManualScheduler,
   makeSocketStub,
   ManualScheduler,
   SocketStub
 } from '../testing/game_service_stubs';
+import { CARD_DISTANCE, PILE_POSITIONS, projectStagePoint, projectedScale } from './board_layout';
 import { BoardComponent } from './board.component';
 
 function makeCard(over: Partial<ClientCard> = {}): ClientCard {
@@ -209,10 +211,14 @@ describe('BoardComponent', () => {
     expect(stackElements().length).toBe(1);
     expect(handCards().length).toBe(0);
 
-    // The stack's first card started at the hand card position.
+    // The stack's first card started at the hand card's projected position.
     const stackCardElement = root().querySelector<HTMLElement>('app-card-stack app-board-card .board-card')!;
     const frames = (stackCardElement.getAnimations()[0]!.effect as KeyframeEffect).getKeyframes();
-    expect(String(frames[0]['transform'])).toContain('translate3d(98.75cqw');
+    const handSlot = projectStagePoint(
+      { x: (2370 / 2400) * 100, y: (1220 / 1350) * 100 },
+      CARD_DISTANCE.board
+    );
+    expect(cardTransformPosition(String(frames[0]['transform'])).x).toBeCloseTo(handSlot.x, 2);
   });
 
   it('spreads only the player hand fan on hover, leaving opponent hand cards in place', async () => {
@@ -261,7 +267,11 @@ describe('BoardComponent', () => {
     // The departing hand card is still rendered and flies to the discard pile.
     expect(handCards().length).toBe(1);
     const frames = (handCards()[0].getAnimations()[0]!.effect as KeyframeEffect).getKeyframes();
-    expect(String(frames[frames.length - 1]['transform'])).toContain('translate3d(91.25cqw');
+    const discardSlot = projectStagePoint({ ...PILE_POSITIONS.player.discardPile }, CARD_DISTANCE.board);
+    expect(cardTransformPosition(String(frames[frames.length - 1]['transform'])).x).toBeCloseTo(
+      discardSlot.x,
+      1
+    );
 
     await finishAllAnimations();
     fixture.detectChanges();
@@ -328,12 +338,17 @@ describe('BoardComponent', () => {
     );
 
     const maximizedFrames = (handCards()[0].getAnimations()[0]!.effect as KeyframeEffect).getKeyframes();
-    expect(String(maximizedFrames[maximizedFrames.length - 1]['transform'])).toContain('scale(2.4)');
+    const maximizedTransform = String(maximizedFrames[maximizedFrames.length - 1]['transform']);
+    expect(cardTransformScale(maximizedTransform)).toBeCloseTo(projectedScale(CARD_DISTANCE.near), 3);
 
     // Once the highlight is gone the preview flies to the discard pile.
     applyState(stateWith({ player: { ...emptyClientState.player, hand: [], discardPileIds: [77] } }));
     const flightFrames = (handCards()[0].getAnimations()[0]!.effect as KeyframeEffect).getKeyframes();
-    expect(String(flightFrames[flightFrames.length - 1]['transform'])).toContain('translate3d(91.25cqw');
+    const discardSlot = projectStagePoint({ ...PILE_POSITIONS.player.discardPile }, CARD_DISTANCE.board);
+    expect(cardTransformPosition(String(flightFrames[flightFrames.length - 1]['transform'])).x).toBeCloseTo(
+      discardSlot.x,
+      1
+    );
 
     await finishAllAnimations();
     fixture.detectChanges();

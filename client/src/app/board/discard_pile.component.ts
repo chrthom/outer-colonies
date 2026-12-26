@@ -1,7 +1,6 @@
 import { Component, Input, ViewChild, inject } from '@angular/core';
 import { constants } from '@shared/config/constants';
 import { AssetPreloaderService } from '../services/asset_preloader_service';
-import { PILE_POSITIONS } from './board_layout';
 import { BoardCardComponent } from './board_card.component';
 import { ValueIndicatorComponent } from './value_indicator.component';
 import { pileIndicatorPosition, pilePlacement, pileSizeFor } from './deck_pile.component';
@@ -70,7 +69,7 @@ export class DiscardPileComponent {
    */
   stagePosition(): { x: number; y: number } {
     const element = this.card?.getCardElement();
-    if (!element) return { ...PILE_POSITIONS[this.ownedByPlayer ? 'player' : 'opponent'].discardPile };
+    if (!element) return this.placement.position;
     const board = element.closest('app-board');
     const stageRect = board?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1);
     return rectCenterToStagePercent(element.getBoundingClientRect(), stageRect);

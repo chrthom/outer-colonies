@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameInteractionService } from '../services/game_interaction_service';
 import { SchedulerService } from '../services/scheduler_service';
 import { SocketService } from '../socket_service';
+import { cardTransformPosition } from '../testing/card_transforms';
 import { makeManualScheduler, makeSocketStub } from '../testing/game_service_stubs';
 import { CardPlacement } from './board_layout';
 import { BoardCardComponent } from './board_card.component';
@@ -87,7 +88,9 @@ describe('BoardCardComponent', () => {
   }
 
   it('applies the initial placement as a CSS transform with depth', () => {
-    expect(cardElement.style.transform).toContain('translate3d(10cqw, 20cqh, 0px)');
+    const position = cardTransformPosition(cardElement.style.transform);
+    expect(position.x).toBeCloseTo(10, 4);
+    expect(position.y).toBeCloseTo(20, 4);
     expect(cardElement.style.transform).toContain('rotateX(30deg)');
     expect(cardElement.style.zIndex).toBe('12');
     expect(cardElement.classList).toContain('placed');
@@ -126,7 +129,9 @@ describe('BoardCardComponent', () => {
       { duration: 0 }
     );
 
-    expect(cardElement.style.transform).toContain('translate3d(55cqw, 60cqh, 0px)');
+    const position = cardTransformPosition(cardElement.style.transform);
+    expect(position.x).toBeCloseTo(55, 4);
+    expect(position.y).toBeCloseTo(60, 4);
     expect(cardElement.style.transform).toContain('scale(1.14)');
     expect(cardElement.style.zIndex).toBe('15');
   });
@@ -139,7 +144,9 @@ describe('BoardCardComponent', () => {
     expect(animations.length).toBe(1);
 
     await finishAnimations(cardElement);
-    expect(cardElement.style.transform).toContain('translate3d(80cqw, 10cqh, 0px)');
+    const position = cardTransformPosition(cardElement.style.transform);
+    expect(position.x).toBeCloseTo(80, 4);
+    expect(position.y).toBeCloseTo(10, 4);
     expect(card.getPlacement().position.x).toBe(80);
   });
 
@@ -211,6 +218,24 @@ describe('BoardCardComponent', () => {
     expect(secondCompleted).toBeTrue();
     expect(card.getPlacement().position.x).toBe(20);
     expect(card.getPlacement().position.y).toBe(70);
+  });
+
+  it('recovers upside-down mid-flight angles without an extra full spin', () => {
+    // An opponent card flies between angles beyond the decomposition range:
+    // the matrix folds rotations into (-180°, 180°], so the recovered angle
+    // must be shifted back next to the committed 180° orientation.
+    const start: CardPlacement = { position: { x: 40, y: 40 }, scale: 1, tilt: 30, angle: 175, depth: 0 };
+    const target: CardPlacement = { position: { x: 60, y: 40 }, scale: 1, tilt: 30, angle: 185, depth: 0 };
+    card.applyPlacement(start);
+    card.animateTo(target, { duration: 1000, easing: 'linear' });
+
+    const flight = cardElement.getAnimations()[0];
+    flight.pause();
+    flight.currentTime = 500;
+
+    const mid = card.getPlacement();
+    expect(mid.angle).toBeGreaterThan(170);
+    expect(mid.angle).toBeLessThan(200);
   });
 
   it('emits cardClick on left pointerdown', () => {

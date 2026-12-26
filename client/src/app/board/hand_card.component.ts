@@ -15,14 +15,17 @@ import { animationConfig } from '../config/animation';
 import { GameInteractionService } from '../services/game_interaction_service';
 import {
   CARD_DEPTH,
+  CARD_DISTANCE,
   CARD_EASING,
-  CARD_SCALE,
   CARD_TILT,
   CardPlacement,
+  cardPlacement,
   handCardAngle,
   handCardExpandPosition,
   handCardPosition,
-  MAXIMIZED_TACTIC_CARD_TARGET
+  MAXIMIZED_TACTIC_CARD_TARGET,
+  projectStagePoint,
+  projectedScale
 } from './board_layout';
 import { BoardCardComponent, BoardCardHighlight } from './board_card.component';
 
@@ -100,11 +103,15 @@ export class HandCardComponent implements OnChanges, AfterViewInit {
       };
     } else if (this.maximizedCardId != undefined) {
       // A highlighted tactic card stays re-asserted as the centered preview
-      // on every hand update while its intervention window is open.
+      // on every hand update while its intervention window is open. Its
+      // target already matches the former camera projection (the former
+      // renderer used the max card position factors calibrated to project
+      // near-identically to the layout coordinate), so only its scale is
+      // derived from the near distance.
       this.pendingTarget = {
         placement: {
           position: { ...MAXIMIZED_TACTIC_CARD_TARGET },
-          scale: CARD_SCALE.maximized,
+          scale: projectedScale(CARD_DISTANCE.near),
           tilt: CARD_TILT.neutral,
           angle: 0,
           depth: CARD_DEPTH.maxedTacticCard
@@ -131,8 +138,15 @@ export class HandCardComponent implements OnChanges, AfterViewInit {
   /** Applies a fan spread while a sibling card is hovered. */
   expandFromHover(hoveredIndex: number): void {
     if (this.maximizedCardId != undefined || this.flightTarget) return;
+    const placement = this.handPlacement();
     this.animateTo(
-      { ...this.handPlacement(), position: handCardExpandPosition(this.data, this.handSize, hoveredIndex) },
+      {
+        ...placement,
+        position: projectStagePoint(
+          handCardExpandPosition(this.data, this.handSize, hoveredIndex),
+          CARD_DISTANCE.board
+        )
+      },
       animationConfig.duration.handExpand
     );
   }
@@ -188,13 +202,13 @@ export class HandCardComponent implements OnChanges, AfterViewInit {
   }
 
   private handPlacement(): CardPlacement {
-    return {
-      position: handCardPosition(this.data, this.handSize),
-      scale: CARD_SCALE.board,
-      tilt: CARD_TILT.neutral,
-      angle: handCardAngle(this.data, this.handSize),
-      depth: CARD_DEPTH.handCard
-    };
+    return cardPlacement(
+      handCardPosition(this.data, this.handSize),
+      CARD_DISTANCE.board,
+      CARD_TILT.neutral,
+      handCardAngle(this.data, this.handSize),
+      CARD_DEPTH.handCard
+    );
   }
 
   private animateTo(placement: CardPlacement, duration: number): void {

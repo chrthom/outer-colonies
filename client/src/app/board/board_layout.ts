@@ -35,12 +35,43 @@ export const CARD_TILT = {
   board: 30
 } as const;
 
-/** Card scale relative to the board card size, per former perspective distances (board -7.5, expanded -6.6). */
-export const CARD_SCALE = {
-  board: 1,
-  expanded: 1.14,
-  /** Maximized tactic card preview, formerly at perspective distance near (2.2). */
-  maximized: 2.4
+/**
+ * The former renderer's perspective camera, which shrank and repositioned
+ * every card on the stage. The former board rendered cards as Phaser 3D
+ * planes inside a perspective camera with a 45° field of view whose axis
+ * pierces the stage at the perspective origin; a card on the `z = 0` model
+ * plane rendered at exactly its texture size of 411×561 px.
+ */
+
+/** Camera axis origin on the stage, in percent (885/2400, 675/1350). */
+export const CAMERA_ORIGIN: StagePoint = { x: (885 / 2400) * 100, y: (675 / 1350) * 100 };
+
+const CAMERA = {
+  origin: CAMERA_ORIGIN,
+  /**
+   * Camera distance to the z=0 model plane, derived like the former
+   * `Plane.setViewHeight`: `(stage height / texture height) / tan(fov/2)`.
+   */
+  viewDistance: 1350 / 561 / Math.tan(Math.PI / 8),
+  /**
+   * Projected stage percent per stage percent of layout distance from the
+   * origin, from the former perspective factors 0.0054 / -0.00395 applied
+   * per texture pixel (411×561): `411 * 0.0054` and `561 * 0.00395`.
+   */
+  factor: { x: 411 * 0.0054, y: 561 * 0.00395 }
+} as const;
+
+/**
+ * Model z distances of the former perspective camera at which the renderer
+ * placed cards (`perspectiveConfig.distance`).
+ */
+export const CARD_DISTANCE = {
+  /** Cards lying on the board plane (stacks, hand, deck, and discard piles). */
+  board: -7.5,
+  /** Cards lifted out of a stack for hover inspection. */
+  expanded: -6.6,
+  /** The maximized tactic card preview in front of the origin plane. */
+  near: 2.2
 } as const;
 
 /** Z depth (z-index) tiers, kept from the former board renderer's depth config. */
@@ -63,6 +94,51 @@ export const CARD_SIZE = {
   width: (411 / 2400) * 100,
   height: (561 / 1350) * 100
 } as const;
+
+/**
+ * Projected scale of a card at the given model z distance: the former camera
+ * shrank cards to `viewDistance / (viewDistance - z)` of their texture size
+ * (board cards to ~0.44x, the maximized preview grows to ~1.61x).
+ */
+export function projectedScale(zDistance: number): number {
+  return CAMERA.viewDistance / (CAMERA.viewDistance - zDistance);
+}
+
+/**
+ * Projects a layout stage point through the former perspective camera: the
+ * point where a card placed at the given model z distance appears on the
+ * stage. Points off the camera axis drift away from it as they recede,
+ * exactly like the former 3D plane rendering.
+ */
+export function projectStagePoint(point: StagePoint, zDistance: number): StagePoint {
+  const scale = projectedScale(zDistance);
+  return {
+    x: CAMERA.origin.x + CAMERA.factor.x * (point.x - CAMERA.origin.x) * scale,
+    y: CAMERA.origin.y + CAMERA.factor.y * (point.y - CAMERA.origin.y) * scale
+  };
+}
+
+/**
+ * Builds the rendered placement of a card at a layout position and model z
+ * distance: the projected stage position and scale, plus tilt, angle, and
+ * depth. All card placements on the board go through here so the CSS board
+ * matches the former camera-projected rendering.
+ */
+export function cardPlacement(
+  position: StagePoint,
+  zDistance: number,
+  tilt: number,
+  angle: number,
+  depth: number
+): CardPlacement {
+  return {
+    position: projectStagePoint(position, zDistance),
+    scale: projectedScale(zDistance),
+    tilt,
+    angle,
+    depth
+  };
+}
 
 /** Zone rectangle geometry relative to the stage. */
 export const ZONES = {
@@ -392,13 +468,20 @@ export function handCardPosition(handCard: ClientHandCard, handSize: number): St
 }
 
 /**
- * Computes the fan angle of a hand card slot.
+ * Computes the fan angle of a hand card slot. The CSS rotation is the negated
+ * former model rotation, because a positive model rotation appeared
+ * counterclockwise on the former stage while a positive CSS `rotateZ` turns
+ * clockwise: the fan tips the outer edges of each card outwards, as before.
  */
 export function handCardAngle(handCard: ClientHandCard, handSize: number): number {
   const inverseIndex = handSize - handCard.index - 1;
   const factor = handCard.ownedByPlayer ? 1 : -1;
   const orientation = handCard.ownedByPlayer ? 0 : 180;
-  return orientation + factor * (HAND_LAYOUT.startAngle + inverseIndex * HAND_LAYOUT.angleStep);
+  const angle = -(orientation + factor * (HAND_LAYOUT.startAngle + inverseIndex * HAND_LAYOUT.angleStep));
+  // Rotations interpolate numerically, so each fan's angles must stay in one
+  // contiguous range around its orientation: the player fan around 0, the
+  // opponent fan (upside-down cards) around 180.
+  return handCard.ownedByPlayer ? angle : angle + 360;
 }
 
 /**

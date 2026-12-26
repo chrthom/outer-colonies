@@ -18,9 +18,10 @@ import { GameInteractionService } from '../services/game_interaction_service';
 import { SchedulerService } from '../services/scheduler_service';
 import {
   CARD_DEPTH,
+  CARD_DISTANCE,
   CARD_EASING,
-  CARD_SCALE,
   CARD_TILT,
+  cardPlacement,
   CardPlacement,
   RETRACT_BUTTON_OFFSET,
   SUMMARY_BOX_LAYOUT,
@@ -389,13 +390,13 @@ export class CardStackComponent implements OnChanges, AfterViewInit, OnDestroy {
     const position = expand
       ? stackCardExpandedPosition(this.stack, index)
       : stackCardPosition(this.stack, index);
-    return {
+    return cardPlacement(
       position,
-      scale: expand ? CARD_SCALE.expanded : CARD_SCALE.board,
-      tilt: expand ? CARD_TILT.neutral : CARD_TILT.board,
-      angle: stackCardAngle(this.stack, index, position, expand),
-      depth: expand ? CARD_DEPTH.cardStackExpanded : stackDepth(this.stack)
-    };
+      expand ? CARD_DISTANCE.expanded : CARD_DISTANCE.board,
+      expand ? CARD_TILT.neutral : CARD_TILT.board,
+      stackCardAngle(this.stack, index, position, expand),
+      expand ? CARD_DEPTH.cardStackExpanded : stackDepth(this.stack)
+    );
   }
 
   /** Animates all non-departing cards to their collapsed or expanded slots. */

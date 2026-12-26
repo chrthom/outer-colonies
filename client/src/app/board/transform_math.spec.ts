@@ -1,47 +1,25 @@
-import { buildCardTransform, decomposeCardTransform, rectCenterToStagePercent } from './transform_math';
+import { buildCardTransform, PROJECTION_ANCHOR, rectCenterToStagePercent } from './transform_math';
 
 describe('transform_math', () => {
   describe('buildCardTransform', () => {
+    it('anchors the perspective divide at the former camera axis', () => {
+      expect(PROJECTION_ANCHOR.x).toBeCloseTo(28.3125, 4); // (885 - 411/2) / 2400 * 100
+      expect(PROJECTION_ANCHOR.y).toBeCloseTo(29.2222, 4); // (675 - 561/2) / 1350 * 100
+    });
+
     it('composes perspective, stage position, scale, tilt, and angle', () => {
       const transform = buildCardTransform({ x: 50, y: 25 }, 1.2, 30, -10);
 
-      expect(transform).toContain('perspective(2400px)');
-      expect(transform).toContain('translate3d(50cqw, 25cqh, 0)');
+      expect(transform).toContain(`translate3d(${PROJECTION_ANCHOR.x}cqw, ${PROJECTION_ANCHOR.y}cqh, 0)`);
+      expect(transform).toContain('perspective(100cqw)');
+      // The positioning translate is relative to the perspective anchor.
+      expect(transform).toContain(
+        `translate3d(${50 - PROJECTION_ANCHOR.x}cqw, ${25 - PROJECTION_ANCHOR.y}cqh, 0)`
+      );
       expect(transform).toContain('scale(1.2)');
       expect(transform).toContain('rotateX(30deg)');
       expect(transform).toContain('rotateZ(-10deg)');
       expect(transform).toContain('translate(-50%, -50%)');
-    });
-  });
-
-  describe('decomposeCardTransform', () => {
-    it('round-trips scale, tilt, and angle of a composed card transform', () => {
-      // Same composition as buildCardTransform, with resolved pixel units:
-      // translate3d -> scale -> rotateX -> rotateZ.
-      const matrix = new DOMMatrix().translate(40, 60, 0).scale(1.14).rotateAxisAngle(1, 0, 0, 30).rotate(12);
-
-      const decomposed = decomposeCardTransform(matrix);
-
-      expect(decomposed.scale).toBeCloseTo(1.14, 2);
-      expect(decomposed.tiltDeg).toBeCloseTo(30, 1);
-      expect(decomposed.angleDeg).toBeCloseTo(12, 1);
-    });
-
-    it('preserves negative tilts and angles', () => {
-      const matrix = new DOMMatrix().scale(1).rotateAxisAngle(1, 0, 0, 5).rotate(-170);
-
-      const decomposed = decomposeCardTransform(matrix);
-
-      expect(decomposed.tiltDeg).toBeCloseTo(5, 1);
-      expect(decomposed.angleDeg).toBeCloseTo(-170, 1);
-    });
-
-    it('returns the identity placement for untransformed elements', () => {
-      const decomposed = decomposeCardTransform(new DOMMatrix());
-
-      expect(decomposed.scale).toBe(1);
-      expect(decomposed.tiltDeg).toBe(0);
-      expect(decomposed.angleDeg).toBe(0);
     });
   });
 

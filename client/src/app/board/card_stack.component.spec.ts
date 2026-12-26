@@ -6,8 +6,9 @@ import { animationConfig } from '../config/animation';
 import { GameInteractionService } from '../services/game_interaction_service';
 import { SchedulerService } from '../services/scheduler_service';
 import { SocketService } from '../socket_service';
+import { cardTransformPosition } from '../testing/card_transforms';
 import { makeManualScheduler, makeSocketStub, ManualScheduler } from '../testing/game_service_stubs';
-import { CardPlacement } from './board_layout';
+import { CARD_DISTANCE, CardPlacement, projectStagePoint, stackCardExpandedPosition } from './board_layout';
 import { CardFlightTarget, CardStackComponent, StackCardResolver } from './card_stack.component';
 
 function makeCard(over: Partial<ClientCard> = {}): ClientCard {
@@ -142,7 +143,7 @@ describe('CardStackComponent', () => {
     fixture.detectChanges();
 
     expect(cardElements().length).toBe(1);
-    expect(finalKeyframe(cardElements()[0])).toContain('translate3d(36.875cqw');
+    expect(cardTransformPosition(finalKeyframe(cardElements()[0])).x).toBeCloseTo(36.875, 3);
   });
 
   it('starts the first card at the origin placement on stack creation', () => {
@@ -158,7 +159,9 @@ describe('CardStackComponent', () => {
 
     const animations = animationsOf(cardElements()[0]);
     const frames = (animations[0].effect as KeyframeEffect).getKeyframes();
-    expect(String(frames[0]['transform'])).toContain('translate3d(98.75cqw, 90.37cqh, 0px)'); // Chromium serializes the 0 z-offset
+    const origin = cardTransformPosition(String(frames[0]['transform']));
+    expect(origin.x).toBeCloseTo(98.75, 3);
+    expect(origin.y).toBeCloseTo(90.37, 3);
   });
 
   it('reconciles added cards in place and flies them in from their origin', () => {
@@ -174,9 +177,9 @@ describe('CardStackComponent', () => {
     expect(elements.length).toBe(2);
     // The new card starts at the resolved deck origin.
     const frames = (animationsOf(elements[1])[0]!.effect as KeyframeEffect).getKeyframes();
-    expect(String(frames[0]['transform'])).toContain('translate3d(82.7cqw');
+    expect(cardTransformPosition(String(frames[0]['transform'])).x).toBeCloseTo(82.7, 3);
     // Both cards animate to their collapsed slots.
-    expect(finalKeyframe(elements[1])).toContain('translate3d(36.875cqw');
+    expect(cardTransformPosition(finalKeyframe(elements[1])).x).toBeCloseTo(36.875, 3);
   });
 
   it('flies removed cards to their flight target and drops them after landing', async () => {
@@ -193,7 +196,7 @@ describe('CardStackComponent', () => {
     expect(cardElements().length).toBe(2); // kept + departing card still rendered
 
     const departing = cardElements()[1];
-    expect(finalKeyframe(departing)).toContain('translate3d(91.25cqw'); // discard pile target
+    expect(cardTransformPosition(finalKeyframe(departing)).x).toBeCloseTo(91.25, 3); // discard pile target
     await finishAnimations(departing);
     fixture.detectChanges();
 
@@ -215,7 +218,7 @@ describe('CardStackComponent', () => {
     expect(cardElements().length).toBe(2);
     const departingElements = cardElements();
     departingElements.forEach(element => {
-      expect(finalKeyframe(element)).toContain('translate3d(91.25cqw');
+      expect(cardTransformPosition(finalKeyframe(element)).x).toBeCloseTo(91.25, 3);
     });
     await finishAnimations(...departingElements);
     fixture.detectChanges();
@@ -237,13 +240,17 @@ describe('CardStackComponent', () => {
     fixture.detectChanges();
 
     const expanded = finalKeyframe(cardElements()[0]);
-    // first expanded slot: 36.875 + 3.75 offset - 1 moveToCenter drift
-    expect(expanded).toContain('translate3d(39.625cqw');
+    // The expanded slot position projected through the former camera.
+    const expandedX = cardTransformPosition(expanded).x;
+    expect(expandedX).toBeCloseTo(
+      projectStagePoint(stackCardExpandedPosition(host.stackData, 0), CARD_DISTANCE.expanded).x,
+      2
+    );
 
     face.dispatchEvent(new PointerEvent('pointerleave'));
     fixture.detectChanges();
 
-    expect(finalKeyframe(cardElements()[0])).toContain('translate3d(36.875cqw');
+    expect(cardTransformPosition(finalKeyframe(cardElements()[0])).x).toBeCloseTo(36.875, 3);
   });
 
   it('shows retract buttons on hover for retractable cards and emits retracts on click', () => {
@@ -353,6 +360,6 @@ describe('CardStackComponent', () => {
     host.stackData = makeStack([]);
     fixture.detectChanges();
 
-    expect(finalKeyframe(cardElements()[0])).toContain('translate3d(91.25cqw');
+    expect(cardTransformPosition(finalKeyframe(cardElements()[0])).x).toBeCloseTo(91.25, 3);
   });
 });

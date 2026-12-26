@@ -25,7 +25,16 @@ import { GameInteractionService } from '../services/game_interaction_service';
 import { GameSessionService } from '../services/game_session_service';
 import { SchedulerService } from '../services/scheduler_service';
 import { FxService } from '../fx/fx_service';
-import { CARD_DEPTH, CARD_SCALE, CARD_TILT, CardPlacement, PILE_POSITIONS, StagePoint } from './board_layout';
+import {
+  CARD_DEPTH,
+  CARD_DISTANCE,
+  CARD_TILT,
+  CardPlacement,
+  PILE_POSITIONS,
+  projectStagePoint,
+  projectedScale,
+  StagePoint
+} from './board_layout';
 import { BoardCardHighlight } from './board_card.component';
 import { CardStackComponent, StackCardResolver } from './card_stack.component';
 import { HandCardComponent } from './hand_card.component';
@@ -584,50 +593,43 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
     return resolver;
   }
 
-  /** Discard or deck flight placement built from live pile DOM bounds. */
-  private flightPlacement(ownedByPlayer: boolean, toDeck: boolean): CardPlacement {
-    const fallback = toDeck ? this.deckPlacement(ownedByPlayer) : this.discardPlacement(ownedByPlayer);
-    const pileComponent = toDeck
-      ? ownedByPlayer
-        ? this.playerDeck
-        : this.opponentDeck
-      : ownedByPlayer
-        ? this.playerDiscard
-        : this.opponentDiscard;
-    const position = pileComponent?.stagePosition() ?? fallback.position;
+  /**
+   * Placement of a deck or discard pile slot: the pile components report
+   * their live projected DOM position, and the layout constant is projected
+   * as a fallback for piles not (yet) rendered, e.g. an empty discard pile.
+   */
+  private pilePlacement(ownedByPlayer: boolean, kind: 'deck' | 'discardPile'): CardPlacement {
+    const piles = ownedByPlayer ? PILE_POSITIONS.player : PILE_POSITIONS.opponent;
+    const component =
+      kind == 'deck'
+        ? ownedByPlayer
+          ? this.playerDeck
+          : this.opponentDeck
+        : ownedByPlayer
+          ? this.playerDiscard
+          : this.opponentDiscard;
+    const position = component?.stagePosition() ?? projectStagePoint({ ...piles[kind] }, CARD_DISTANCE.board);
     return {
       position,
-      scale: CARD_SCALE.board,
+      scale: projectedScale(CARD_DISTANCE.board),
       tilt: CARD_TILT.board,
       angle: ownedByPlayer ? 0 : 180,
-      depth: CARD_DEPTH.discardCard
+      depth: kind == 'deck' ? CARD_DEPTH.handCard : CARD_DEPTH.discardCard
     };
+  }
+
+  /** Discard or deck flight placement: flights render above the board while en route. */
+  private flightPlacement(ownedByPlayer: boolean, toDeck: boolean): CardPlacement {
+    const placement = this.pilePlacement(ownedByPlayer, toDeck ? 'deck' : 'discardPile');
+    return { ...placement, depth: CARD_DEPTH.discardCard };
   }
 
   private deckPlacement(ownedByPlayer: boolean): CardPlacement {
-    const piles = ownedByPlayer ? PILE_POSITIONS.player : PILE_POSITIONS.opponent;
-    const position = ownedByPlayer ? this.playerDeck?.stagePosition() : this.opponentDeck?.stagePosition();
-    return {
-      position: position ?? { ...piles.deck },
-      scale: CARD_SCALE.board,
-      tilt: CARD_TILT.board,
-      angle: ownedByPlayer ? 0 : 180,
-      depth: CARD_DEPTH.handCard
-    };
+    return this.pilePlacement(ownedByPlayer, 'deck');
   }
 
   private discardPlacement(ownedByPlayer: boolean): CardPlacement {
-    const piles = ownedByPlayer ? PILE_POSITIONS.player : PILE_POSITIONS.opponent;
-    const position = ownedByPlayer
-      ? this.playerDiscard?.stagePosition()
-      : this.opponentDiscard?.stagePosition();
-    return {
-      position: position ?? { ...piles.discardPile },
-      scale: CARD_SCALE.board,
-      tilt: CARD_TILT.board,
-      angle: ownedByPlayer ? 0 : 180,
-      depth: CARD_DEPTH.discardCard
-    };
+    return this.pilePlacement(ownedByPlayer, 'discardPile');
   }
 
   private rebuildStackComponentMap(): void {

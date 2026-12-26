@@ -3,8 +3,9 @@ import { constants } from '@shared/config/constants';
 import { AssetPreloaderService } from '../services/asset_preloader_service';
 import {
   CARD_DEPTH,
-  CARD_SCALE,
+  CARD_DISTANCE,
   CARD_TILT,
+  cardPlacement,
   CardPlacement,
   PILE_POSITIONS,
   VALUE_INDICATOR_OFFSETS
@@ -25,13 +26,13 @@ export function pileSizeFor(count: number): number {
 /** Stage placement of a pile card for the given owner. */
 export function pilePlacement(ownedByPlayer: boolean, kind: 'deck' | 'discardPile'): CardPlacement {
   const piles = ownedByPlayer ? PILE_POSITIONS.player : PILE_POSITIONS.opponent;
-  return {
-    position: { ...piles[kind] },
-    scale: CARD_SCALE.board,
-    tilt: CARD_TILT.board,
-    angle: ownedByPlayer ? 0 : 180,
-    depth: CARD_DEPTH.cardStack
-  };
+  return cardPlacement(
+    { ...piles[kind] },
+    CARD_DISTANCE.board,
+    CARD_TILT.board,
+    ownedByPlayer ? 0 : 180,
+    CARD_DEPTH.cardStack
+  );
 }
 
 /** Stage position of the value indicator next to a pile. */
@@ -98,7 +99,7 @@ export class DeckPileComponent {
    */
   stagePosition(): { x: number; y: number } {
     const element = this.card?.getCardElement();
-    if (!element) return { ...PILE_POSITIONS[this.ownedByPlayer ? 'player' : 'opponent'].deck };
+    if (!element) return this.placement.position;
     const board = element.closest('app-board');
     const stageRect = board?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1);
     return rectCenterToStagePercent(element.getBoundingClientRect(), stageRect);

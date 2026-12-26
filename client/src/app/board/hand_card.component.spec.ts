@@ -4,8 +4,16 @@ import { ClientHandCard } from '@shared/interfaces/client_state';
 import { GameInteractionService } from '../services/game_interaction_service';
 import { SchedulerService } from '../services/scheduler_service';
 import { SocketService } from '../socket_service';
+import { cardTransformPosition, cardTransformScale } from '../testing/card_transforms';
 import { makeManualScheduler, makeSocketStub } from '../testing/game_service_stubs';
-import { CardPlacement, handCardPosition, PILE_POSITIONS } from './board_layout';
+import {
+  CARD_DISTANCE,
+  CardPlacement,
+  handCardPosition,
+  PILE_POSITIONS,
+  projectStagePoint,
+  projectedScale
+} from './board_layout';
 import { HandCardComponent } from './hand_card.component';
 
 function makeHandCard(over: Partial<ClientHandCard> = {}): ClientHandCard {
@@ -28,6 +36,11 @@ const DECK_PLACEMENT: CardPlacement = {
   angle: 0,
   depth: 50
 };
+
+/** Projected hand slot position of a hand card, as rendered on the stage. */
+function projectedHandPosition(card: ClientHandCard, handSize: number) {
+  return projectStagePoint(handCardPosition(card, handSize), CARD_DISTANCE.board);
+}
 
 @Component({
   imports: [HandCardComponent],
@@ -109,15 +122,18 @@ describe('HandCardComponent', () => {
   }
 
   it('draws the card from the deck into its hand slot', () => {
-    const slot = handCardPosition(host.data, host.handSize);
+    const slot = projectedHandPosition(host.data, host.handSize);
     const frames = (cardElement().getAnimations()[0]!.effect as KeyframeEffect).getKeyframes();
 
-    // Chromium serializes keyframe values, rounding 82.70833333 to 82.7083.
-    expect(String(frames[0]['transform'])).toContain(
-      `translate3d(${DECK_PLACEMENT.position.x.toFixed(4)}cqw`
-    );
-    expect(finalKeyframe()).toContain(`translate3d(${slot.x}cqw`);
+    // The draw starts at the deck placement.
+    const origin = cardTransformPosition(String(frames[0]['transform']));
+    expect(origin.x).toBeCloseTo(DECK_PLACEMENT.position.x, 2);
+    expect(origin.y).toBeCloseTo(DECK_PLACEMENT.position.y, 2);
+    const drawn = cardTransformPosition(finalKeyframe());
+    expect(drawn.x).toBeCloseTo(slot.x, 2);
+    expect(drawn.y).toBeCloseTo(slot.y, 2);
     expect(finalKeyframe()).toContain('rotateX(5deg)'); // neutral hand tilt
+    expect(cardTransformScale(finalKeyframe())).toBeCloseTo(projectedScale(CARD_DISTANCE.board), 4);
   });
 
   it('shows the card back side for opponent hand cards', () => {
@@ -134,7 +150,7 @@ describe('HandCardComponent', () => {
     host.handSize = 2;
     fixture.detectChanges();
 
-    expect(finalKeyframe()).toContain(`translate3d(${handCardPosition(second, 2).x}cqw`);
+    expect(cardTransformPosition(finalKeyframe()).x).toBeCloseTo(projectedHandPosition(second, 2).x, 2);
   });
 
   it('emits the hand card click intent through the interaction service', () => {
@@ -148,7 +164,8 @@ describe('HandCardComponent', () => {
     host.maximizedCardId = 42;
     fixture.detectChanges();
 
-    expect(finalKeyframe()).toContain('scale(2.4)'); // maximized preview scale
+    // Maximized preview scale from the former camera's near distance.
+    expect(cardTransformScale(finalKeyframe())).toBeCloseTo(projectedScale(CARD_DISTANCE.near), 4);
     expect(finalKeyframe()).toContain('rotateX(5deg)');
 
     const face = cardElement().querySelector<HTMLElement>('.card-face')!;
@@ -170,7 +187,8 @@ describe('HandCardComponent', () => {
     };
     fixture.detectChanges();
 
-    expect(finalKeyframe()).toContain(`translate3d(${PILE_POSITIONS.player.discardPile.x}cqw`);
+    const flightTarget = cardTransformPosition(finalKeyframe());
+    expect(flightTarget.x).toBeCloseTo(PILE_POSITIONS.player.discardPile.x, 2);
     expect(host.departedCount).toBe(0);
 
     await finishAnimations();
@@ -190,6 +208,9 @@ describe('HandCardComponent', () => {
     const collapsed = finalKeyframe();
 
     expect(spread).not.toBe(collapsed);
-    expect(collapsed).toContain(`translate3d(${handCardPosition(host.data, host.handSize).x}cqw`);
+    expect(cardTransformPosition(collapsed).x).toBeCloseTo(
+      projectedHandPosition(host.data, host.handSize).x,
+      2
+    );
   });
 });

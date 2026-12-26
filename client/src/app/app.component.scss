@@ -11,6 +11,10 @@
   position: relative;
   width: min(100vw, calc(100vh * 16 / 9));
   height: min(100vh, calc(100vw * 9 / 16));
+  // Clips overflowing board elements to the 16:9 stage, like the former
+  // Phaser canvas did: cards near the stage edge are cut off instead of
+  // spilling onto the letterbox borders of wider browser windows.
+  overflow: hidden;
   container-type: size;
 }
 

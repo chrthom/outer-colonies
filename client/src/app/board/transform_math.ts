@@ -1,12 +1,34 @@
-import { StagePoint } from './board_layout';
+import { CAMERA_ORIGIN, CARD_SIZE, StagePoint } from './board_layout';
 
 /**
- * CSS transform template for a board card. A per-card `perspective()` gives
- * the rotated card face its foreshortening and `translate3d` positions it in
- * stage-relative units. The `translate(-50%, -50%)` centering shift sits
- * between the positioning and the linear functions, so `scale`, `rotateX` and
- * `rotateZ` grow and turn the card around the target point instead of
- * rotating and scaling the centering offset itself.
+ * Stage point (in container query units) where the perspective divide of
+ * `buildCardTransform` anchors: the former camera axis at (885, 675) on the
+ * reference stage, shifted by the card element's transform origin (the center
+ * of its resting box at the stage's top-left corner, half the card size).
+ */
+export const PROJECTION_ANCHOR = {
+  x: CAMERA_ORIGIN.x - CARD_SIZE.width / 2,
+  y: CAMERA_ORIGIN.y - CARD_SIZE.height / 2
+} as const;
+
+/**
+ * Perspective distance of the card foreshortening: `100cqw` equals the 2400px
+ * reference stage width, so the divide scales with the stage like every other
+ * geometry value.
+ */
+const PROJECTION_DISTANCE = '100cqw';
+
+/**
+ * CSS transform template for a board card, reproducing the former perspective
+ * camera projection. The outer `translate3d` moves the perspective divide's
+ * anchor to the former camera axis (885, 675), so tilted cards foreshorten
+ * towards it with the former keystone lean instead of towards the element's
+ * resting origin at the stage corner. The inner `translate3d` then positions
+ * the card relative to that axis in stage-relative units, and the
+ * `translate(-50%, -50%)` centering shift sits between the positioning and
+ * the linear functions, so `scale`, `rotateX` and `rotateZ` grow and turn
+ * the card around the target point instead of rotating and scaling the
+ * centering offset itself.
  */
 export function buildCardTransform(
   position: StagePoint,
@@ -15,40 +37,11 @@ export function buildCardTransform(
   angleDeg: number
 ): string {
   return (
-    `perspective(2400px) translate3d(${position.x}cqw, ${position.y}cqh, 0) ` +
+    `translate3d(${PROJECTION_ANCHOR.x}cqw, ${PROJECTION_ANCHOR.y}cqh, 0) ` +
+    `perspective(${PROJECTION_DISTANCE}) ` +
+    `translate3d(${position.x - PROJECTION_ANCHOR.x}cqw, ${position.y - PROJECTION_ANCHOR.y}cqh, 0) ` +
     `translate(-50%, -50%) scale(${scale}) rotateX(${tiltDeg}deg) rotateZ(${angleDeg}deg)`
   );
-}
-
-/**
- * Decomposes a computed `transform` matrix of a board card back into its
- * placement state. Only used to recover the interpolated mid-flight placement
- * when an animation is interrupted by a new target.
- *
- * The matrix is expected to be the flattened product of a uniform scale, an
- * X-axis tilt, and an in-plane Z rotation (the perspective part is small
- * enough to be neglected for the recovery precision needed here).
- *
- * Chromium's DOMMatrix properties label the entries transposed to the CSS
- * column-vector matrix, and CSS `scale()` only scales x and y. For
- * `scale(s)·rotateX(t)·rotateZ(a)` this yields the readable entries
- * `m11 = s·cos(a)`, `m21 = -s·sin(a)`, `m32 = -s·sin(t)` and `m33 = cos(t)`.
- */
-export function decomposeCardTransform(matrix: DOMMatrix): {
-  scale: number;
-  tiltDeg: number;
-  angleDeg: number;
-} {
-  if (matrix.isIdentity || (matrix.m11 == 0 && matrix.m21 == 0)) {
-    return { scale: 1, tiltDeg: 0, angleDeg: 0 };
-  }
-  const scale = Math.hypot(matrix.m11, matrix.m21);
-  const safeScale = scale > 1e-6 ? scale : 1;
-  // m11 = s·cos(angle), m21 = -s·sin(angle)
-  const angleDeg = (Math.atan2(-matrix.m21, matrix.m11) * 180) / Math.PI;
-  // m32 = -s·sin(tilt), m33 = cos(tilt)
-  const tiltDeg = (Math.atan2(-matrix.m32 / safeScale, matrix.m33) * 180) / Math.PI;
-  return { scale: safeScale, tiltDeg, angleDeg };
 }
 
 /**

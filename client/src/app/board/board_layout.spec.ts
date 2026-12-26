@@ -1,11 +1,15 @@
 import { Zone } from '@shared/config/enums';
 import { ClientCard, ClientCardStack, ClientHandCard } from '@shared/interfaces/client_state';
 import {
+  CARD_DISTANCE,
   CARD_TILT,
+  cardPlacement,
   handCardAngle,
   handCardExpandPosition,
   handCardPosition,
   PILE_POSITIONS,
+  projectStagePoint,
+  projectedScale,
   stackCardAngle,
   stackCardExpandedPosition,
   stackCardPosition,
@@ -214,7 +218,29 @@ describe('board_layout', () => {
       expect(first.x).toBeCloseTo(PILE_POSITIONS.player.hand.x - (50 / 2400) * 100, 3);
       expect(second.x).toBeCloseTo(PILE_POSITIONS.player.hand.x, 3);
       expect(first.y).toBeGreaterThan(second.y);
-      expect(handCardAngle(hand[0], 2)).toBeGreaterThan(handCardAngle(hand[1], 2));
+      expect(handCardAngle(hand[0], 2)).toBeLessThan(handCardAngle(hand[1], 2));
+    });
+
+    it('tips the outer card edges outward, like the former renderer', () => {
+      // Five cards: index 0 is the leftmost, index 4 the rightmost.
+      const angles = [0, 1, 2, 3, 4].map(index => handCardAngle(makeHandCard({ index }), 5));
+
+      // Positive CSS angles turn clockwise, so the leftmost card leans out to
+      // the left and the rightmost card leans out to the right.
+      expect(angles[0]).toBeLessThan(0);
+      expect(angles[4]).toBeGreaterThan(0);
+      // The angles stay contiguous around the fan's orientation.
+      expect(Math.max(...angles) - Math.min(...angles)).toBeCloseTo(20, 6);
+    });
+
+    it('keeps the upside-down opponent fan contiguous around 180 degrees', () => {
+      const angles = [0, 1, 2, 3, 4].map(index =>
+        handCardAngle(makeHandCard({ index, ownedByPlayer: false }), 5)
+      );
+
+      angles.forEach(angle => expect(angle).toBeGreaterThan(160));
+      angles.forEach(angle => expect(angle).toBeLessThan(220));
+      expect(Math.max(...angles) - Math.min(...angles)).toBeCloseTo(20, 6);
     });
 
     it('mirrors the opponent fan above the stage', () => {
@@ -222,7 +248,39 @@ describe('board_layout', () => {
       const position = handCardPosition(card, 1);
 
       expect(position.y).toBeLessThan(5);
-      expect(handCardAngle(card, 1)).toBeGreaterThan(170);
+      expect(handCardAngle(card, 1)).toBeCloseTo(170, 6);
+    });
+  });
+
+  describe('camera projection', () => {
+    it('shrinks cards and drifts them away from the camera axis with distance', () => {
+      const colonyAnchor = zoneAnchor(makeStack());
+      const boardCard = projectStagePoint(colonyAnchor, CARD_DISTANCE.board);
+      const expandedCard = projectStagePoint(colonyAnchor, CARD_DISTANCE.expanded);
+
+      // Board cards render at ~0.44x of their texture size, expanded ones larger.
+      expect(projectedScale(CARD_DISTANCE.board)).toBeCloseTo(0.4365, 3);
+      expect(projectedScale(CARD_DISTANCE.expanded)).toBeCloseTo(0.4681, 3);
+      expect(projectedScale(CARD_DISTANCE.near)).toBeCloseTo(1.6095, 3);
+      // The colony anchor sits left of and below the camera axis: receding
+      // board cards drift towards the axis, closer expanded ones away from it.
+      expect(boardCard.x).toBeGreaterThan(colonyAnchor.x);
+      expect(boardCard.y).toBeLessThan(colonyAnchor.y);
+      expect(expandedCard.x).toBeLessThan(boardCard.x);
+      expect(expandedCard.y).toBeGreaterThan(boardCard.y);
+      // Points on the camera axis stay fixed.
+      const onAxis = { x: 36.875, y: 50 };
+      expect(projectStagePoint(onAxis, CARD_DISTANCE.board)).toEqual(onAxis);
+    });
+
+    it('builds projected placements with the distance-derived scale', () => {
+      const placement = cardPlacement({ x: 5, y: 89.259 }, CARD_DISTANCE.board, CARD_TILT.board, 0, 8);
+
+      expect(placement.position).toEqual(projectStagePoint({ x: 5, y: 89.259 }, CARD_DISTANCE.board));
+      expect(placement.scale).toBeCloseTo(0.4365, 3);
+      expect(placement.tilt).toBe(CARD_TILT.board);
+      expect(placement.angle).toBe(0);
+      expect(placement.depth).toBe(8);
     });
   });
 
