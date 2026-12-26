@@ -207,6 +207,12 @@ export const ZONE_MARKERS: ZoneMarker[] = [
  * zones. The former 3D corner offsets tied exactly where adjacent zones'
  * corners overlap; the (index + 1) * 10 ladder resolves those former junction
  * ties in a fixed direction rather than mirroring a former order.
+ *
+ * The angles are CSS `rotateZ` turns of the bracket texture (a top-left
+ * corner bracket): they wrap each corner of the zone rectangle, turning
+ * clockwise from the top-left to the top-right, bottom-right, and bottom-left
+ * corner. They are the negated former model rotations, whose positive
+ * direction appeared counterclockwise on the stage.
  */
 export function zoneCornerPlacements(
   zone: ZoneMarker
@@ -223,7 +229,7 @@ export function zoneCornerPlacements(
     },
     {
       position: { x: zone.center.x + halfWidth - index * xTop, y: zone.center.y - halfHeight },
-      angle: 270,
+      angle: 90,
       depth: (index + 1) * 10
     },
     {
@@ -231,7 +237,7 @@ export function zoneCornerPlacements(
         x: zone.center.x - halfWidth + (index - 1) * xTop + xBottom,
         y: zone.center.y + halfHeight
       },
-      angle: 90,
+      angle: 270,
       depth: index * 10
     },
     {

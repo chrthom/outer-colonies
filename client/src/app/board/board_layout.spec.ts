@@ -307,7 +307,9 @@ describe('board_layout', () => {
       const corners = zoneCornerPlacements(ZONE_MARKERS[0]);
 
       expect(corners.length).toBe(4);
-      expect(corners.map(c => c.angle)).toEqual([0, 270, 90, 180]);
+      // Clockwise CSS turns of the top-left bracket texture wrapping the
+      // zone corners: TL, TR, BL, BR.
+      expect(corners.map(c => c.angle)).toEqual([0, 90, 270, 180]);
     });
 
     it('places the top corners further inward than the bottom corners', () => {

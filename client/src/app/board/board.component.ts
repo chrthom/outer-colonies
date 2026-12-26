@@ -167,6 +167,11 @@ const DAMAGE_KEYS: Array<{ key: 'pointDefense' | 'shield' | 'armour' | 'damage';
       --oc-card-width: 17.125cqw;
       --oc-card-height: 41.556cqh;
       --oc-corner-size: 2.5cqw;
+      // Perspective divide anchor of the zone corner markers: the former
+      // camera axis (885, 675) shifted by the corner element's half size
+      // (30px on the reference stage), as in the board card transforms.
+      --oc-corner-anchor-x: 35.625cqw;
+      --oc-corner-anchor-y: 47.778cqh;
       --oc-zone-tilt: 30deg;
       --oc-retract-size-w: 1.792cqw;
       --oc-retract-size-h: 3.185cqh;
