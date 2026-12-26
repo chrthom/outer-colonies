@@ -221,9 +221,9 @@ describe('BoardCardComponent', () => {
   });
 
   it('recovers upside-down mid-flight angles without an extra full spin', () => {
-    // An opponent card flies between angles beyond the decomposition range:
-    // the matrix folds rotations into (-180°, 180°], so the recovered angle
-    // must be shifted back next to the committed 180° orientation.
+    // An opponent card flies between fan angles across the upside-down
+    // orientation: the from/to placements interpolate contiguously through
+    // 180°, so the mid-flight angle must not wrap the long way around.
     const start: CardPlacement = { position: { x: 40, y: 40 }, scale: 1, tilt: 30, angle: 175, depth: 0 };
     const target: CardPlacement = { position: { x: 60, y: 40 }, scale: 1, tilt: 30, angle: 185, depth: 0 };
     card.applyPlacement(start);
