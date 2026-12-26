@@ -92,6 +92,6 @@ describe('FxService', () => {
       session as unknown as { gameOverResultSubject: { next: (r: { won: boolean; sol: number }) => void } }
     ).gameOverResultSubject.next({ won: true, sol: 10 });
 
-    expect(renderer.gameOverBurst).toHaveBeenCalledWith(true);
+    expect(renderer.gameOverBurst).toHaveBeenCalledWith({ won: true, sol: 10 });
   });
 });

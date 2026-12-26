@@ -34,7 +34,7 @@ export class FxService implements OnDestroy {
     );
     this.subscriptions.add(
       this.gameSession.gameOverResult$.subscribe(result => {
-        if (result) this.renderer?.gameOverBurst(result.won);
+        if (result) this.renderer?.gameOverBurst(result);
       })
     );
   }

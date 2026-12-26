@@ -1,6 +1,6 @@
 import { BattleType, TurnPhase } from '@shared/config/enums';
 import { constants } from '@shared/config/constants';
-import { ClientAttack, ClientState } from '@shared/interfaces/client_state';
+import { ClientAttack, ClientGameResult, ClientState } from '@shared/interfaces/client_state';
 import { backgroundConfig, backgroundEasing, BackgroundOrb } from '../config/background';
 import { animationConfig } from '../config/animation';
 import { designConfig } from '../config/design';
@@ -119,6 +119,14 @@ interface FxLaser {
 /** Background image depth tiers, kept from the former renderer's depth config. */
 const DEPTH = { ring: 100, orb: 200, effects: 300, vessel: 400 } as const;
 
+/**
+ * Tint cache bounds: textures cache at their natural resolution while their
+ * long edge stays below the cap (the largest background texture is 1500px),
+ * and the whole cache is dropped once its estimated size exceeds the budget.
+ */
+const TINT_CACHE_MAX_EDGE = 1600;
+const TINT_CACHE_BUDGET_BYTES = 64 * 1024 * 1024;
+
 /** Attack flare physics, ported from the former `AttackDamageIndicator` emitters. */
 const ATTACK_FLARE = {
   speedMin: 200,
@@ -126,6 +134,24 @@ const ATTACK_FLARE = {
   gravityY: 15,
   scaleStart: 0.8,
   scaleEnd: 0
+} as const;
+
+/**
+ * Game over Sol burst timing and banner geometry, kept in sync with the game
+ * over indicator's CSS: the Sol text starts to appear 3100ms after the match
+ * ended (2×800ms title/subtitle offsets + 1500ms fade), inside a banner that
+ * is `clamp(320px, 51cqw, 1224px)` wide with the 1224×680 victory/defeat
+ * texture, with the Sol text at 86.76% (winner) / 79.41% (loser) of the
+ * banner height.
+ */
+const GAME_OVER_SOL = {
+  delayMs: 3100,
+  bannerWidthFraction: 0.51,
+  bannerMinWidth: 320,
+  bannerMaxWidth: 1224,
+  bannerHeight: 680,
+  solTextWinner: 0.8676,
+  solTextLoser: 0.7941
 } as const;
 
 /**
@@ -144,6 +170,8 @@ export class FxRenderer {
   private readonly runtime: FxRuntime;
   private readonly getImage: (key: string) => HTMLImageElement | undefined;
   private readonly tintCache = new Map<string, HTMLCanvasElement>();
+  /** Approximate byte size of all cached tint variants. */
+  private tintCacheBytes = 0;
   private readonly tweens: FxTween[] = [];
   private readonly particles: FxParticle[] = [];
   private readonly spawners: FxSpawner[] = [];
@@ -219,6 +247,11 @@ export class FxRenderer {
       ctx.canvas.width = Math.max(1, Math.round(width * dpr));
       ctx.canvas.height = Math.max(1, Math.round(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Resizing also resets the context state: high-quality smoothing keeps
+      // heavily downscaled textures (e.g. the 2000px sun at ~300px) free of
+      // the aliasing stair steps the former WebGL renderer avoided with
+      // mipmaps; browsers without the attribute keep their default filter.
+      ctx.imageSmoothingQuality = 'high';
     }
   }
 
@@ -317,14 +350,32 @@ export class FxRenderer {
   }
 
   /**
-   * Spawns a celebratory (victory) or gloomy (defeat) flare burst above the
-   * stage center once a match is decided.
+   * Schedules the Sol reward flare burst on the Sol gain text, like the
+   * former renderer: it fires only for a non-zero Sol reward and only once
+   * the game over overlay reveals the Sol text — not right away when the
+   * match ends. Leaving the match resets the scene, which cancels the
+   * schedule like the former scene-bound tween died with the scene.
    */
-  gameOverBurst(won: boolean): void {
-    const keys = won ? ['flare_yellow', 'flare_white'] : ['flare_red'];
-    keys.forEach((key, index) =>
-      this.burstFlares(0.5 + (index - (keys.length - 1) / 2) * 0.07, 0.3, key, 30, 1.4)
+  gameOverBurst(result: ClientGameResult): void {
+    if (result.sol <= 0) return;
+    this.schedule(GAME_OVER_SOL.delayMs, () => {
+      this.burstFlares(0.5, this.solGainTextY(result.won), 'flare_blue', Math.round(result.sol / 5));
+    });
+  }
+
+  /**
+   * Stage-height fraction of the Sol gain text: derives the on-stage banner
+   * box exactly like the game over indicator's CSS (including its clamps)
+   * and places the burst at the winner/loser Sol text offset inside it.
+   */
+  private solGainTextY(won: boolean): number {
+    const bannerWidth = Math.min(
+      Math.max(GAME_OVER_SOL.bannerMinWidth, this.width * GAME_OVER_SOL.bannerWidthFraction),
+      GAME_OVER_SOL.bannerMaxWidth
     );
+    const bannerHeight = (bannerWidth / GAME_OVER_SOL.bannerMaxWidth) * GAME_OVER_SOL.bannerHeight;
+    const solTextOffset = won ? GAME_OVER_SOL.solTextWinner : GAME_OVER_SOL.solTextLoser;
+    return (this.height / 2 + (solTextOffset - 0.5) * bannerHeight) / this.height;
   }
 
   /**
@@ -432,11 +483,20 @@ export class FxRenderer {
     const cached = this.tintCache.get(cacheKey);
     if (cached) return cached;
     const canvas = document.createElement('canvas');
-    // The tint is a smooth multiply gradient and does not need full texture
-    // resolution; capping the long edge keeps the cache bounded per key.
-    const tintScale = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    // The tint is a smooth multiply gradient; caching at the texture's natural
+    // resolution keeps ring and vessel textures crisp when they are drawn at
+    // or above their native size. Only oversized textures are downscaled, so
+    // the cache stays bounded per entry.
+    const tintScale = Math.min(1, TINT_CACHE_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
     canvas.width = Math.max(1, Math.round(img.naturalWidth * tintScale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * tintScale));
+    // Rings pick a new random corner on every transition, so a long match
+    // accumulates variants; dropping the whole cache at a memory budget keeps
+    // it bounded while the currently visible variants rebuild lazily.
+    if (this.tintCacheBytes + canvas.width * canvas.height * 4 > TINT_CACHE_BUDGET_BYTES) {
+      this.tintCache.clear();
+      this.tintCacheBytes = 0;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return img;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -462,6 +522,7 @@ export class FxRenderer {
     ctx.globalCompositeOperation = 'destination-in';
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     this.tintCache.set(cacheKey, canvas);
+    this.tintCacheBytes += canvas.width * canvas.height * 4;
     return canvas;
   }
 
@@ -947,7 +1008,7 @@ export class FxRenderer {
   /**
    * Spawns a one-shot flare burst like the former renderer's `explode()` calls.
    *
-   * @param scaleMultiplier Optional extra size factor (game over bursts).
+   * @param scaleMultiplier Optional extra size factor for the spawned flares.
    */
   private burstFlares(x: number, y: number, key: string, count: number, scaleMultiplier = 1): void {
     this.spawners.push({

@@ -1,5 +1,6 @@
 import { BattleType, TurnPhase } from '@shared/config/enums';
 import { ClientAttack, ClientState, emptyClientState } from '@shared/interfaces/client_state';
+import { backgroundConfig } from '../config/background';
 import { FxLayers, FxRenderer, FxRuntime } from './fx_renderer';
 import { makeState } from '../testing/game_service_stubs';
 
@@ -207,6 +208,23 @@ describe('FxRenderer', () => {
       expect(reset.ring).toBeUndefined();
       expect(reset.images.length).toBe(0);
     });
+
+    it('caches tinted ring variants at the texture resolution', async () => {
+      const { renderer } = makeRenderer();
+      await makeLoadedImage(`background_ring_${backgroundConfig.rings[0]}`);
+      spyOn(Math, 'random').and.returnValue(0.5);
+
+      renderer.setGameMode(true);
+      renderer.update(16);
+
+      const cache = (renderer as unknown as { tintCache: Map<string, HTMLCanvasElement> }).tintCache;
+      expect(cache.size).toBeGreaterThan(0);
+      const [cached] = cache.values();
+      // The ring texture (240×135 in specs) must not be downscaled into the
+      // cache, so drawing it at stage scale stays crisp.
+      expect(cached.width).toBe(240);
+      expect(cached.height).toBe(135);
+    });
   });
 
   describe('attack bursts', () => {
@@ -236,15 +254,40 @@ describe('FxRenderer', () => {
       expect(renderer.particleCount).toBe(0);
     });
 
-    it('spawns a game over burst above the stage center', () => {
-      const { renderer } = makeRenderer();
-      makeImage('flare_yellow');
-      makeImage('flare_white');
+    it('bursts the Sol reward on the Sol gain text once the overlay reveals it', () => {
+      const { renderer, runtime } = makeRenderer();
+      renderer.resize(2400, 1350, 1);
+      makeImage('flare_blue');
+      spyOn(Math, 'random').and.returnValue(0.5);
 
-      renderer.gameOverBurst(true);
+      renderer.gameOverBurst({ won: true, sol: 80 });
       renderer.update(16);
 
-      expect(renderer.particleCount).toBe(60);
+      // The former renderer exploded the particles only when the Sol text
+      // appeared (3100ms after the match ended), not right away.
+      expect(renderer.particleCount).toBe(0);
+      expect(runtime.scheduled.length).toBe(1);
+      expect(runtime.scheduled[0].delayMs).toBe(3100);
+
+      runtime.scheduled[0].callback();
+      renderer.update(16);
+
+      expect(renderer.particleCount).toBe(16);
+      const particles = (renderer as unknown as { particles: Array<{ key: string; x: number; y: number }> })
+        .particles;
+      expect(particles[0].key).toBe('flare_blue');
+      expect(particles[0].x).toBeCloseTo(0.5, 2);
+      // The burst sits on the Sol gain text below the banner center (68.5%
+      // of the reference stage height for the winner).
+      expect(particles[0].y).toBeCloseTo(0.685, 2);
+    });
+
+    it('schedules no game over burst without a Sol reward', () => {
+      const { renderer, runtime } = makeRenderer();
+
+      renderer.gameOverBurst({ won: false, sol: 0 });
+
+      expect(runtime.scheduled.length).toBe(0);
     });
   });
 
