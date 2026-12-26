@@ -633,10 +633,6 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
     return this.pilePlacement(ownedByPlayer, 'deck');
   }
 
-  private discardPlacement(ownedByPlayer: boolean): CardPlacement {
-    return this.pilePlacement(ownedByPlayer, 'discardPile');
-  }
-
   private rebuildStackComponentMap(): void {
     this.stackComponentMap.clear();
     this.stackComponents?.forEach((component, index) => {
