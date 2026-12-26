@@ -3,6 +3,7 @@ import { constants } from '@shared/config/constants';
 import { ClientAttack, ClientState } from '@shared/interfaces/client_state';
 import { backgroundConfig, backgroundEasing, BackgroundOrb } from '../config/background';
 import { animationConfig } from '../config/animation';
+import { designConfig } from '../config/design';
 
 /**
  * Reference stage size the background textures were designed against (e.g.
@@ -398,7 +399,7 @@ export class FxRenderer {
     const img = this.getImage('background');
     if (!img || !img.complete) return;
     const h = backgroundConfig.animation.starsHeight * this.height;
-    ctx.globalAlpha = 0.3;
+    ctx.globalAlpha = designConfig.alpha.faded;
     ctx.drawImage(img, 0, this.stars.y * this.height, this.width, h);
     ctx.globalAlpha = 1;
   }
