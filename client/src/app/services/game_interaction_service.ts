@@ -380,11 +380,12 @@ export class GameInteractionService implements OnDestroy {
 
   /**
    * Registers the board handler that closes the board-owned maximized tactic
-   * card preview, so Angular keyboard handling can close it.
+   * card preview, so Angular keyboard handling can close it. Pass `undefined`
+   * to unregister, e.g. when the board is destroyed.
    *
    * @param handler Returns `true` when a maximized tactic card was open.
    */
-  registerDiscardMaximizedTacticCardHandler(handler: () => boolean): void {
+  registerDiscardMaximizedTacticCardHandler(handler: (() => boolean) | undefined): void {
     this.discardMaximizedTacticCardHandler = handler;
   }
 

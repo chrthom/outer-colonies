@@ -4,6 +4,7 @@ import {
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   QueryList,
   SimpleChanges,
@@ -175,7 +176,7 @@ interface SummaryBox {
     }
   `
 })
-export class CardStackComponent implements OnChanges, AfterViewInit {
+export class CardStackComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() stack!: ClientCardStack;
   /**
    * Creation placement of the first card, e.g. the hand card position or
@@ -206,16 +207,27 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
   private pendingTargets = new Map<string, CardPlacement>();
   private pendingFlights = new Set<string>();
   private cardMap = new Map<string, BoardCardComponent>();
+  private readonly pendingTimers = new Set<() => void>();
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['departing'] && this.departing) {
-      this.startDeparture();
-      return;
+    if (changes['departing']) {
+      if (this.departing) {
+        this.startDeparture();
+        return;
+      }
+      // The stack re-appeared in the state while its departure flights were
+      // still running; re-adopt the rendered cards instead of flying them away.
+      this.cancelDeparture();
     }
     if (changes['stack']) {
       this.reconcile();
     }
     this.applyHighlights();
+  }
+
+  ngOnDestroy(): void {
+    this.pendingTimers.forEach(cancel => cancel());
+    this.pendingTimers.clear();
   }
 
   ngAfterViewInit(): void {
@@ -239,7 +251,17 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
     const entry = this.entries.find(e => e.data.uuid == cardUUID);
     if (!entry) return;
     entry.highlight = 'selected';
-    this.scheduler.schedule(animationConfig.duration.attack, () => this.applyHighlights());
+    this.scheduleTracked(animationConfig.duration.attack, () => this.applyHighlights());
+  }
+
+  // Timers are tracked so ngOnDestroy can cancel them instead of letting them
+  // fire against the destroyed component.
+  private scheduleTracked(delayMs: number, callback: () => void): void {
+    const cancel = this.scheduler.schedule(delayMs, () => {
+      this.pendingTimers.delete(cancel);
+      callback();
+    });
+    this.pendingTimers.add(cancel);
   }
 
   /** Reports the member card click as a card stack interaction. */
@@ -388,11 +410,14 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
 
   /**
    * Collapses the stack when an attack animation starts, so no card stays
-   * expanded while damage is applied.
+   * expanded while damage is applied. Mirrors the former renderer: only
+   * multi-card stacks collapse, and a hovered stack keeps its summary boxes
+   * visible during the attack.
    */
   collapseForAttack(): void {
-    this.hovered = false;
-    this.tweenEntries(false);
+    if (this.activeEntryCount() > 1) {
+      this.tweenEntries(false);
+    }
   }
 
   /** Starts the discard/retract flight of a card leaving the stack. */
@@ -425,6 +450,15 @@ export class CardStackComponent implements OnChanges, AfterViewInit {
       this.entries = [];
       this.departed.emit();
     }
+  }
+
+  // Re-adopts mid-departure cards after the stack re-appeared in the state:
+  // the running flights are redirected back to the collapsed stack slots (a
+  // superseded animateTo never fires the cancelled flight's onComplete).
+  private cancelDeparture(): void {
+    this.pendingFlights.clear();
+    this.entries.forEach(entry => (entry.departing = false));
+    this.tweenEntries(false);
   }
 
   private applyPendingTargets(): void {

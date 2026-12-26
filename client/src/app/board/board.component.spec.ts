@@ -375,6 +375,27 @@ describe('BoardComponent', () => {
 
     expect(stackElements().length).toBe(0);
   });
+
+  it('re-adopts a stack that re-appears while its departure flight is running', async () => {
+    const card = makeCard({ uuid: 'stack-card', id: 5 });
+    applyState(stateWith({ cardStacks: [makeStack('reappearing', [card])] }));
+    await finishAllAnimations();
+    fixture.detectChanges();
+
+    applyState(stateWith({ cardStacks: [] }));
+    // Still rendered while the departure flight runs.
+    expect(stackElements().length).toBe(1);
+
+    // The stack re-appears in the state before the flight finishes.
+    applyState(stateWith({ cardStacks: [makeStack('reappearing', [card])] }));
+    await finishAllAnimations();
+    fixture.detectChanges();
+
+    // The re-appeared stack stays rendered instead of being removed by the
+    // stale departure, and its card is back in the stack.
+    expect(stackElements().length).toBe(1);
+    expect(root().querySelectorAll('app-card-stack app-board-card').length).toBe(1);
+  });
 });
 
 describe('BoardComponent destroyed during preload', () => {

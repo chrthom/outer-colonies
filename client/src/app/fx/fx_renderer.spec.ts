@@ -48,17 +48,17 @@ function makeLayers(): FxLayers {
   };
 }
 
-function makeRenderer(): {
-  renderer: FxRenderer;
-  runtime: ManualRuntime;
-  images: Map<string, HTMLImageElement>;
-} {
+let images: Map<string, HTMLImageElement>;
+
+function makeRenderer(): { renderer: FxRenderer; runtime: ManualRuntime } {
   const layers = makeLayers();
   const runtime = new ManualRuntime();
-  const images = new Map<string, HTMLImageElement>();
+  // The getImage closure must read the module-level map that makeImage()
+  // writes to; a local map here would shadow it and leave every draw path
+  // taking its "image missing" branch while the suite stays green.
   const renderer = new FxRenderer(layers, key => images.get(key), runtime);
   renderer.resize(100, 100, 1);
-  return { renderer, runtime, images };
+  return { renderer, runtime };
 }
 
 function makeImage(key: string): HTMLImageElement {
@@ -68,7 +68,20 @@ function makeImage(key: string): HTMLImageElement {
   return img;
 }
 
-let images: Map<string, HTMLImageElement>;
+/** Creates a genuinely loaded image so the draw pipeline executes in specs. */
+async function makeLoadedImage(key: string): Promise<HTMLImageElement> {
+  const canvas = document.createElement('canvas');
+  canvas.width = 240;
+  canvas.height = 135;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ff0000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const img = new Image();
+  img.src = canvas.toDataURL();
+  await img.decode();
+  images.set(key, img);
+  return img;
+}
 
 function makeAttack(over: Partial<ClientAttack> = {}): ClientAttack {
   return {
@@ -115,6 +128,60 @@ describe('FxRenderer', () => {
       expect(layers.background.canvas.width).toBe(400);
       expect(layers.background.canvas.height).toBe(200);
       expect(layers.overlay.canvas.width).toBe(400);
+    });
+
+    it('cancels pending scheduled callbacks when the scene resets', () => {
+      const { renderer, runtime } = makeRenderer();
+      renderer.setGameMode(true);
+      // The ambient event scheduler queued its first tick.
+      expect(runtime.scheduled.length).toBeGreaterThan(0);
+
+      renderer.setGameMode(false);
+
+      // A pending tick must not fire into the fresh (matchmaking) scene and
+      // re-arm itself there; the former scene-bound timers died with the scene.
+      expect(runtime.scheduled.length).toBe(0);
+    });
+  });
+
+  describe('drawing', () => {
+    it('draws loaded images onto both canvas layers', async () => {
+      const { renderer } = makeRenderer();
+      await makeLoadedImage('background_sun');
+      await makeLoadedImage('flare_red');
+
+      renderer.burst(0.5, 0.5, makeAttack({ damage: 1 }));
+      renderer.update(16);
+
+      const layers = (renderer as unknown as { layers: FxLayers }).layers;
+      // The sun sits at (0, 0.25) with scale 2 on the 100x100 spec canvas.
+      const sunPixel = layers.background.getImageData(5, 25, 1, 1).data;
+      expect(sunPixel[3]).toBeGreaterThan(0);
+      // The burst flares spawn at the canvas center on the overlay layer.
+      const center = layers.overlay.getImageData(45, 45, 10, 10).data;
+      let overlayDrawn = false;
+      for (let i = 3; i < center.length; i += 4) {
+        if (center[i] > 0) {
+          overlayDrawn = true;
+          break;
+        }
+      }
+      expect(overlayDrawn).toBeTrue();
+    });
+
+    it('skips repainting while nothing is active', () => {
+      const { renderer } = makeRenderer();
+      const layers = (renderer as unknown as { layers: FxLayers }).layers;
+      const clearSpy = spyOn(layers.background, 'clearRect').and.callThrough();
+
+      renderer.update(16); // settling frame after the resize
+      expect(clearSpy).toHaveBeenCalled();
+      clearSpy.calls.reset();
+
+      renderer.update(16);
+      renderer.update(16);
+
+      expect(clearSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -264,6 +331,22 @@ describe('FxRenderer', () => {
       expect(ring).toBeDefined();
       expect(ring!.x).toBeLessThan(0.5);
       expect(ring!.scale).toBeGreaterThan(0.01);
+    });
+
+    it('abandons the orb target when combat moves to a random ring', () => {
+      const { renderer } = makeRenderer();
+      renderer.setGameMode(true);
+      spyOn(Math, 'random').and.returnValue(0);
+
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Build, playerIsActive: true }));
+      const internal = renderer as unknown as { targetOrb: unknown };
+      expect(internal.targetOrb).toBeDefined();
+
+      // Non-raid combat with random < 0.5 picks the random-ring branch, which
+      // must not keep the stale colony orb target alive.
+      renderer.updateGameState(makeState({ turnPhase: TurnPhase.Combat, playerIsActive: true }));
+
+      expect(internal.targetOrb).toBeUndefined();
     });
 
     it('runs ambient combat effects only while combat is active', () => {

@@ -154,6 +154,10 @@ export class FxRenderer {
   private running = false;
   private frameHandle?: unknown;
   private lastTimestamp?: number;
+  /** Set when the scene changed outside the update loop and must be redrawn once. */
+  private canvasDirty = true;
+  /** Whether the previous update had active content (forces one settling frame). */
+  private wasActive = false;
 
   private gameMode = false;
   private stars = { y: 0 };
@@ -208,6 +212,8 @@ export class FxRenderer {
   resize(width: number, height: number, dpr: number): void {
     this.width = width;
     this.height = height;
+    // Resizing the backing store clears the canvas, so the next update must redraw.
+    this.canvasDirty = true;
     for (const ctx of [this.layers.background, this.layers.overlay]) {
       ctx.canvas.width = Math.max(1, Math.round(width * dpr));
       ctx.canvas.height = Math.max(1, Math.round(height * dpr));
@@ -222,6 +228,7 @@ export class FxRenderer {
   setGameMode(active: boolean): void {
     if (this.gameMode == active) return;
     this.gameMode = active;
+    this.canvasDirty = true;
     this.resetScene();
     if (active) {
       this.playerOrb = this.randomElement(backgroundConfig.defaultBackgroundOrbNames);
@@ -235,6 +242,12 @@ export class FxRenderer {
 
   /** Clears all game-scene objects, tweens, and effects back to the matchmaking background. */
   private resetScene(): void {
+    // Pending scheduled callbacks (ambient event ticks, transition steps) must
+    // not survive into a fresh scene; the former renderer's scene-bound timers
+    // died with the scene shutdown, so leaving them armed would leak loops and
+    // stale transition steps across leave/rejoin cycles.
+    this.cancelers.forEach(cancel => cancel());
+    this.cancelers.clear();
     this.targetRing = undefined;
     this.targetOrb = undefined;
     this.isColonyOrb = undefined;
@@ -258,6 +271,7 @@ export class FxRenderer {
    */
   updateGameState(state: ClientState): void {
     if (!this.gameMode) return;
+    this.canvasDirty = true;
     this.combatActive = state.turnPhase == TurnPhase.Combat;
     this.checkPlayerOrbs(state);
     if (state.turnPhase == TurnPhase.Combat && state.battle.type == BattleType.Raid) {
@@ -267,6 +281,10 @@ export class FxRenderer {
     } else if (state.turnPhase == TurnPhase.Combat) {
       if (this.isColonyOrb != undefined) {
         if (this.randomBoolean()) {
+          // Moving to a random ring abandons the previous orb target; keeping
+          // it would recreate the colony orb at the random battle ring and
+          // scale the ring by the orb distance instead of a random scale.
+          this.targetOrb = undefined;
           this.moveToRing(this.randomIndex(backgroundConfig.rings));
         } else {
           this.moveToOrb(this.randomElement(backgroundConfig.orbs).name);
@@ -310,7 +328,8 @@ export class FxRenderer {
 
   /**
    * Advances all tweens, spawners, particles, and lasers by `dtMs` and redraws
-   * both canvas layers. Called by the render loop and directly by specs.
+   * the canvas layers when anything moved or the scene changed. Called by the
+   * render loop and directly by specs.
    */
   update(dtMs: number): void {
     const dt = dtMs / 1000;
@@ -318,7 +337,20 @@ export class FxRenderer {
     this.updateSpawners(dtMs);
     this.updateParticles(dt);
     this.updateLasers(dtMs);
-    this.draw();
+    // Repaint only while something moves (plus one settling frame to erase
+    // remnants) or when the scene changed outside the loop; a static
+    // background would otherwise cost two full-screen passes per frame.
+    const active =
+      this.tweens.length > 0 ||
+      this.particles.length > 0 ||
+      this.spawners.length > 0 ||
+      this.lasers.length > 0 ||
+      this.targetRing != undefined;
+    if (active || this.wasActive || this.canvasDirty) {
+      this.draw();
+    }
+    this.wasActive = active;
+    this.canvasDirty = false;
   }
 
   private requestFrame(): void {
@@ -399,11 +431,14 @@ export class FxRenderer {
     const cached = this.tintCache.get(cacheKey);
     if (cached) return cached;
     const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
+    // The tint is a smooth multiply gradient and does not need full texture
+    // resolution; capping the long edge keeps the cache bounded per key.
+    const tintScale = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * tintScale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * tintScale));
     const ctx = canvas.getContext('2d');
     if (!ctx) return img;
-    ctx.drawImage(img, 0, 0);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     // [lit x, lit y, dark x, dark y] in image-relative coordinates
     const corners: Record<number, [number, number, number, number]> = {
       0: [0, 0, 1, 1],
@@ -424,7 +459,7 @@ export class FxRenderer {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(img, 0, 0);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     this.tintCache.set(cacheKey, canvas);
     return canvas;
   }

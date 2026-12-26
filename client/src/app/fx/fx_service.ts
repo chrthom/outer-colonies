@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, inject } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { Subscription, merge } from 'rxjs';
 import { ClientAttack } from '@shared/interfaces/client_state';
 import { AssetPreloaderService } from '../services/asset_preloader_service';
@@ -17,6 +17,7 @@ export class FxService implements OnDestroy {
   private readonly assetPreloader = inject(AssetPreloaderService);
   private readonly gameSession = inject(GameSessionService);
   private readonly interaction = inject(GameInteractionService);
+  private readonly zone = inject(NgZone);
   private readonly subscriptions = new Subscription();
   private renderer?: FxRenderer;
 
@@ -49,10 +50,14 @@ export class FxService implements OnDestroy {
    */
   attach(layers: FxLayers, width: number, height: number, dpr: number): void {
     this.detach();
-    this.renderer = new FxRenderer(layers, key => this.assetPreloader.getImage(key), defaultFxRuntime);
-    this.renderer.resize(width, height, dpr);
-    this.renderer.setGameMode(this.gameSession.active);
-    this.renderer.start();
+    // The render loop never touches Angular state; running it outside the
+    // zone keeps every animation frame from ticking the whole component tree.
+    this.zone.runOutsideAngular(() => {
+      this.renderer = new FxRenderer(layers, key => this.assetPreloader.getImage(key), defaultFxRuntime);
+      this.renderer.resize(width, height, dpr);
+      this.renderer.setGameMode(this.gameSession.active);
+      this.renderer.start();
+    });
   }
 
   /** Resizes both canvas layers after viewport changes. */

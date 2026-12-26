@@ -222,6 +222,7 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
   private readonly stackComponentMap = new Map<string, CardStackComponent>();
   private damageNumberId = 0;
   private discardPileIds = { player: [] as number[], opponent: [] as number[] };
+  private readonly pendingTimers = new Set<() => void>();
   private destroyed = false;
 
   /** Asset URL of the zone corner marker icon. */
@@ -243,6 +244,9 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
     this.destroyed = true;
+    this.pendingTimers.forEach(cancel => cancel());
+    this.pendingTimers.clear();
+    this.interaction.registerDiscardMaximizedTacticCardHandler(undefined);
   }
 
   /** Number of cards in the given player's hand. */
@@ -338,6 +342,9 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
       const newData = state.cardStacks.find(cs => cs.uuid == vm.data.uuid);
       if (newData) {
         vm.data = newData;
+        // A stack that re-appears within its departure flight window is
+        // re-adopted instead of continuing to fly away.
+        vm.departing = false;
       } else {
         vm.departing = true;
       }
@@ -494,14 +501,24 @@ export class BoardComponent implements AfterViewInit, OnDestroy, OnInit {
       const value = attack[key];
       if (key != 'damage' && value <= 0) return;
       const spawnDelay = animationConfig.attack.indicator.spawnInterval * index++;
-      this.scheduler.schedule(spawnDelay, () => {
+      this.scheduleTracked(spawnDelay, () => {
         const id = ++this.damageNumberId;
         this.damageNumbers.push({ id, value, color, position });
-        this.scheduler.schedule(animationConfig.attack.indicator.duration, () => {
+        this.scheduleTracked(animationConfig.attack.indicator.duration, () => {
           this.damageNumbers = this.damageNumbers.filter(n => n.id != id);
         });
       });
     });
+  }
+
+  // Timers are tracked so ngOnDestroy can cancel them instead of letting them
+  // fire against the destroyed component.
+  private scheduleTracked(delayMs: number, callback: () => void): void {
+    const cancel = this.scheduler.schedule(delayMs, () => {
+      this.pendingTimers.delete(cancel);
+      callback();
+    });
+    this.pendingTimers.add(cancel);
   }
 
   /**

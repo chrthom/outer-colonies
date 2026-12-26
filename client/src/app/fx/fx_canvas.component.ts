@@ -49,6 +49,8 @@ export class FxCanvasComponent implements AfterViewInit, OnDestroy {
   private readonly assetPreloader = inject(AssetPreloaderService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private resizeObserver?: ResizeObserver;
+  private dprMedia?: MediaQueryList;
+  private readonly dprListener = () => this.onDevicePixelRatioChange();
   private detached = false;
 
   ngAfterViewInit(): void {
@@ -59,6 +61,10 @@ export class FxCanvasComponent implements AfterViewInit, OnDestroy {
     this.detached = true;
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    if (this.dprMedia) {
+      this.dprMedia.removeEventListener('change', this.dprListener);
+      this.dprMedia = undefined;
+    }
     this.fxService.detach();
   }
 
@@ -68,7 +74,14 @@ export class FxCanvasComponent implements AfterViewInit, OnDestroy {
       if (this.detached || !this.backgroundCanvas || !this.overlayCanvas) return;
       const background = this.backgroundCanvas.nativeElement.getContext('2d');
       const overlay = this.overlayCanvas.nativeElement.getContext('2d');
-      if (!background || !overlay) return;
+      if (!background || !overlay) {
+        // Like a preload failure below, a missing 2D context kills only the
+        // cosmetic FX subsystem; log it on non-production stages.
+        if (environment.stage !== 'production') {
+          console.warn('Failed to initialize FX canvas: 2D context unavailable');
+        }
+        return;
+      }
       this.observeResize();
       this.fxService.attach(
         { background, overlay },
@@ -94,8 +107,30 @@ export class FxCanvasComponent implements AfterViewInit, OnDestroy {
       const entry = entries[entries.length - 1];
       const size = entry?.contentRect;
       if (!size || size.width == 0 || size.height == 0) return;
-      this.fxService.resize(size.width, size.height, globalThis.devicePixelRatio || 1);
+      this.applySize(size.width, size.height);
     });
     this.resizeObserver.observe(this.host.nativeElement);
+    this.watchDevicePixelRatio();
+  }
+
+  /**
+   * Re-sizes the canvases when the window moves to a monitor with a different
+   * devicePixelRatio: the ResizeObserver only fires on CSS-pixel size changes,
+   * so a ratio change alone would leave the backing store scaled by the stale
+   * ratio. The media query is re-armed for each new ratio.
+   */
+  private watchDevicePixelRatio(): void {
+    const dpr = globalThis.devicePixelRatio || 1;
+    this.dprMedia = globalThis.matchMedia(`(resolution: ${dpr}dppx)`);
+    this.dprMedia.addEventListener('change', this.dprListener, { once: true });
+  }
+
+  private onDevicePixelRatioChange(): void {
+    this.watchDevicePixelRatio();
+    this.applySize(this.host.nativeElement.clientWidth || 1, this.host.nativeElement.clientHeight || 1);
+  }
+
+  private applySize(width: number, height: number): void {
+    this.fxService.resize(width, height, globalThis.devicePixelRatio || 1);
   }
 }
